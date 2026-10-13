@@ -27,8 +27,6 @@ class College(Base):
     city: Mapped[str] = mapped_column(String(100), nullable=False)
     state: Mapped[str] = mapped_column(String(100), nullable=False)
     address: Mapped[str | None] = mapped_column(Text)
-    latitude: Mapped[Decimal | None] = mapped_column(Numeric(10, 7))
-    longitude: Mapped[Decimal | None] = mapped_column(Numeric(10, 7))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,

@@ -1,12 +1,6 @@
 from fastapi import FastAPI
+from routers.auth import router as auth_router
 
-app = FastAPI()
+app = FastAPI(title="EduCycle API")
 
-@app.get("/")
-def home():
-    return {"message":"Hello from Educycle"}
-
-
-@app.get("/health")
-def health():
-    return {"message","Helth is ok"}
+app.include_router(auth_router)

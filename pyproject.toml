@@ -9,8 +9,11 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "dotenv>=0.9.9",
+    "email-validator>=2.3.0",
     "fastapi>=0.143.0",
     "psycopg2>=2.9.13",
+    "pwdlib[argon2]>=0.3.1",
+    "pyjwt>=2.15.1",
     "sqlalchemy>=2.1.4",
     "uvicorn>=0.54.0",
 ]

@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session 
 from collections.abc import Generator
 
-from session import SessionLocal
+from db.session import SessionLocal
 
 def get_db() -> Generator[Session,None,None]:
     db = SessionLocal()
