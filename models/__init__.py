@@ -1,0 +1,10 @@
+# Import all models here so SQLAlchemy's Base.metadata knows about every table
+# when create_all() is called.
+
+from models.Users import User  # noqa: F401
+from models.college import College  # noqa: F401
+from models.category import Category  # noqa: F401
+from models.listing import Listing  # noqa: F401
+from models.listing_image import ListingImage  # noqa: F401
+from models.user_browse_college import UserBrowseCollege  # noqa: F401
+from models.report import Report  # noqa: F401

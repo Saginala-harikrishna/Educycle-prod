@@ -1,0 +1,137 @@
+# ──────────────────────────────────────────────
+#  Python
+# ──────────────────────────────────────────────
+__pycache__/
+*.py[oc]
+*.pyo
+*.pyd
+*.pyc
+.Python
+
+# Distribution / packaging
+build/
+dist/
+wheels/
+*.egg-info/
+*.egg
+MANIFEST
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ──────────────────────────────────────────────
+#  Virtual environments
+# ──────────────────────────────────────────────
+.venv/
+venv/
+ENV/
+env/
+env.bak/
+venv.bak/
+.python-version
+
+# ──────────────────────────────────────────────
+#  Environment & secrets
+# ──────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.json
+
+# ──────────────────────────────────────────────
+#  uv / pip
+# ──────────────────────────────────────────────
+uv.lock
+.uv/
+
+# ──────────────────────────────────────────────
+#  Testing
+# ──────────────────────────────────────────────
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+.tox/
+.nox/
+nosetests.xml
+test-results/
+
+# ──────────────────────────────────────────────
+#  Type checking & linting
+# ──────────────────────────────────────────────
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.ruff_cache/
+.pytype/
+
+# ──────────────────────────────────────────────
+#  Editors & IDEs
+# ──────────────────────────────────────────────
+# VS Code
+.vscode/
+*.code-workspace
+
+# JetBrains (PyCharm, etc.)
+.idea/
+*.iml
+
+# Vim / Emacs
+*.swp
+*.swo
+*~
+\#*\#
+.\#*
+
+# ──────────────────────────────────────────────
+#  OS artefacts
+# ──────────────────────────────────────────────
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Linux
+.Trash-*
+.nfs*
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ──────────────────────────────────────────────
+#  Logs & databases
+# ──────────────────────────────────────────────
+*.log
+*.sql
+*.sqlite
+*.sqlite3
+*.db
+
+# ──────────────────────────────────────────────
+#  FastAPI / Uvicorn
+# ──────────────────────────────────────────────
+.uvicorn/
+
+# ──────────────────────────────────────────────
+#  Docker
+# ──────────────────────────────────────────────
+docker-compose.override.yml
+.docker/
+
+# ──────────────────────────────────────────────
+#  Alembic (keep alembic.ini & versions tracked)
+# ──────────────────────────────────────────────
+alembic/__pycache__/
+
+# ──────────────────────────────────────────────
+#  Misc
+# ──────────────────────────────────────────────
+*.bak
+*.tmp
+*.orig
+.cache/
