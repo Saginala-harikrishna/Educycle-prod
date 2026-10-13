@@ -10,7 +10,9 @@ from sqlalchemy.orm import Session
 from core.token import SECRET_KEY, ALGORITHM
 
 from db.dependencies import get_db
-from models.Users import User
+from models.college import College
+from models.users import User
+from schemas.auth import UserProfile
 
 
 bearer_scheme = HTTPBearer(auto_error=False)
@@ -21,7 +23,7 @@ def get_current_user(
         bearer_scheme
     ),
     db: Session = Depends(get_db),
-) -> User:
+) -> UserProfile:
     # 1. Check whether a Bearer token was provided.
     if credentials is None:
         raise HTTPException(
@@ -56,15 +58,21 @@ def get_current_user(
         ) from None
 
     # 3. Load the user from PostgreSQL.
-    statement = select(User).where(User.id == user_id)
-    user = db.scalar(statement)
+    statement = (
+        select(User, College.name.label("college_name"))
+        .outerjoin(College, User.college_id == College.id)
+        .where(User.id == user_id)
+    )
+    result = db.execute(statement).one_or_none()
 
-    if user is None:
+    if result is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="User no longer exists",
             headers={"WWW-Authenticate": "Bearer"},
         )
+
+    user, college_name = result
 
     # 4. Reject suspended and deactivated accounts.
     if user.status != "active":
@@ -73,4 +81,5 @@ def get_current_user(
             detail="Your account is not active",
         )
 
-    return user
+    profile = UserProfile.model_validate(user)
+    return profile.model_copy(update={"college_name": college_name})

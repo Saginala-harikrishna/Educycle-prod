@@ -1,12 +1,19 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
-from sqlalchemy import CheckConstraint, DateTime, String, Text, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.expression import text
 
 from db.base import Base
+
+if TYPE_CHECKING:
+    from models.college import College
+    from models.listing import Listing
 
 
 class User(Base):
@@ -34,6 +41,10 @@ class User(Base):
     )
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     full_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    college_id: Mapped[uuid.UUID | None] = mapped_column(
+        PGUUID(as_uuid=True),
+        ForeignKey("colleges.id", ondelete="SET NULL"),
+    )
     phone: Mapped[str | None] = mapped_column(String(20))
     telegram_username: Mapped[str | None] = mapped_column(String(100))
     telegram_user_id: Mapped[str | None] = mapped_column(String(100))
@@ -57,3 +68,5 @@ class User(Base):
         nullable=False,
         server_default=func.now(),
     )
+    college: Mapped["College | None"] = relationship(back_populates="users")
+    listings: Mapped[list[Listing]] = relationship(back_populates="seller")

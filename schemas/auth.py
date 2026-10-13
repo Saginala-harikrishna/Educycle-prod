@@ -22,6 +22,8 @@ class UserRegister(BaseModel):
         max_length=128,
     )
 
+    college_id: UUID | None = None
+
     phone: str | None = Field(
         default=None,
         max_length=20,
@@ -87,6 +89,7 @@ class UserResponse(BaseModel):
     id: UUID
     full_name: str
     email: EmailStr
+    college_id: UUID | None = None
     phone: str | None = None
     telegram_username: str | None = None
     telegram_user_id: str | None = None
@@ -94,6 +97,10 @@ class UserResponse(BaseModel):
     status: str
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class UserProfile(UserResponse):
+    college_name: str | None = None
 
 
 class UserLoginResponse(BaseModel):

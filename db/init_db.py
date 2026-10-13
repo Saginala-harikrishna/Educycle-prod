@@ -9,6 +9,13 @@ def create_tables() -> None:
     with engine.begin() as connection:
         connection.execute(text("CREATE SCHEMA IF NOT EXISTS public"))
         Base.metadata.create_all(bind=connection)
+        connection.execute(
+            text(
+                "ALTER TABLE public.users "
+                "ADD COLUMN IF NOT EXISTS college_id UUID "
+                "REFERENCES public.colleges(id) ON DELETE SET NULL"
+            )
+        )
 
 
 if __name__ == "__main__":

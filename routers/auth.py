@@ -1,10 +1,11 @@
 from fastapi import APIRouter,HTTPException, Depends, status
 
 from sqlalchemy.orm import Session
-from models.Users import User
+from models.users import User
 from schemas.auth import (
     UserRegister,
     UserLogin,
+    UserProfile,
     UserResponse,
     UserLoginResponse,
 )
@@ -71,6 +72,6 @@ def login(
     )
 
 
-@router.get("/me", response_model=UserResponse)
-def get_me(current_user: User = Depends(get_current_user),):
+@router.get("/me", response_model=UserProfile)
+def get_me(current_user: UserProfile = Depends(get_current_user)):
     return current_user

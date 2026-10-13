@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -13,10 +16,13 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.expression import text
 
 from db.base import Base
+
+if TYPE_CHECKING:
+    from models.listing import Listing
 
 
 class ListingImage(Base):
@@ -56,3 +62,4 @@ class ListingImage(Base):
         nullable=False,
         server_default=func.now(),
     )
+    listing: Mapped[Listing] = relationship(back_populates="images")

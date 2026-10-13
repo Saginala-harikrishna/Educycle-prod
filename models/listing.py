@@ -1,6 +1,9 @@
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     CheckConstraint,
@@ -13,10 +16,16 @@ from sqlalchemy import (
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID as PGUUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql.expression import text
 
 from db.base import Base
+
+if TYPE_CHECKING:
+    from models.category import Category
+    from models.college import College
+    from models.listing_image import ListingImage
+    from models.users import User
 
 
 class Listing(Base):
@@ -94,3 +103,7 @@ class Listing(Base):
         server_default=func.now(),
     )
     sold_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    seller: Mapped[User] = relationship(back_populates="listings")
+    college: Mapped[College] = relationship(back_populates="listings")
+    category: Mapped[Category | None] = relationship(back_populates="listings")
+    images: Mapped[list[ListingImage]] = relationship(back_populates="listing")
