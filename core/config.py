@@ -3,7 +3,7 @@ import os
 import urllib.parse
 
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import URL, create_engine
 
 load_dotenv()
 
@@ -16,11 +16,13 @@ db_name = os.getenv("DB_NAME")
 if not all([user, password, host, port, db_name]):
     raise ValueError("Missing database settings in .env")
 
-password_encoded = urllib.parse.quote_plus(password)
-
-DATABASE_URL = (
-    f"postgresql+psycopg2://{user}:{password_encoded}"
-    f"@{host}:{port}/{db_name}"
+DATABASE_URL = URL.create(
+    drivername="postgresql+psycopg2",
+    username=user,
+    password=password,
+    host=host,
+    port=int(port),
+    database=db_name,
 )
 
 engine = create_engine(
