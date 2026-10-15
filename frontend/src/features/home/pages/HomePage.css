@@ -1,0 +1,269 @@
+
+.home-page {
+  color: var(--color-carbon);
+}
+
+.home-container {
+  width: min(100% - 48px, 1280px);
+  margin: 0 auto;
+}
+
+.home-hero {
+  min-height: 510px;
+  display: flex;
+  align-items: center;
+  padding: 64px 40px;
+}
+
+.home-hero-layout {
+  width: min(100%, 1180px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  align-items: center;
+  gap: 40px;
+}
+
+.home-hero-content {
+  min-width: 0;
+}
+
+.home-hero-content h1 {
+  margin-bottom: 22px;
+  font-size: clamp(40px, 4.5vw, 64px);
+  line-height: 1.08;
+  letter-spacing: -2.8px;
+}
+
+.home-hero-content .home-hero-description {
+  max-width: 480px;
+}
+
+.home-cart-visual {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+.home-cart-circle {
+  width: min(100%, 410px);
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 32px;
+  border-radius: 50%;
+  background: var(--color-ash);
+}
+
+.home-cart-icon {
+  width: 100%;
+  max-width: 320px;
+  color: var(--color-carbon);
+  overflow: visible;
+}
+
+.home-cart-caption {
+  margin-top: 8px;
+  color: var(--color-pewter);
+  font-size: 13px;
+  text-align: center;
+}
+
+.home-eyebrow {
+  margin-bottom: 20px;
+  color: var(--color-pewter);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.home-hero-description {
+  max-width: 520px;
+  margin-bottom: 30px;
+  color: var(--color-pewter);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.home-button {
+  min-width: 155px;
+  padding: 13px 22px;
+  border: 1px solid var(--color-carbon);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-weight: 500;
+  transition: background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.home-button-primary {
+  color: white;
+  background: var(--color-carbon);
+}
+
+.home-button-primary:hover {
+  background: var(--color-graphite);
+}
+
+.home-button-secondary {
+  color: var(--color-carbon);
+  background: white;
+}
+
+.home-button-secondary:hover {
+  color: var(--color-blue);
+  border-color: var(--color-blue);
+}
+
+.home-section {
+  padding: 52px 0 68px;
+}
+
+.home-section-heading {
+  margin-bottom: 28px;
+}
+
+.home-section-heading h2 {
+  margin-bottom: 8px;
+  font-size: clamp(26px, 3vw, 36px);
+}
+
+.home-section-heading p {
+  color: var(--color-pewter);
+}
+
+.home-category-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.home-category {
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  transition: border-color var(--transition-fast),
+    background var(--transition-fast);
+}
+
+.home-category:hover {
+  border-color: var(--color-silver);
+  background: var(--color-ash);
+}
+
+.home-category-icon {
+  display: flex;
+  align-items: center;
+  color: var(--color-carbon);
+  font-size: 25px;
+}
+
+.home-category-icon svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.5;
+}
+
+.home-category-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.home-featured-placeholder {
+  padding: 40px 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-pewter);
+  text-align: center;
+}
+
+@media (max-width: 900px) {
+  .home-category-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-hero {
+    padding: 52px 28px;
+  }
+
+  .home-hero-layout {
+    grid-template-columns: 1fr 0.75fr;
+    gap: 20px;
+  }
+
+  .home-cart-circle {
+    padding: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-container {
+    width: min(100% - 32px, 1280px);
+  }
+
+  .home-hero {
+    min-height: auto;
+    padding: 52px 20px 40px;
+  }
+
+  .home-hero-layout {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .home-hero-content {
+    text-align: center;
+  }
+
+  .home-hero-content h1 {
+    font-size: clamp(38px, 10vw, 48px);
+    letter-spacing: -1.8px;
+  }
+
+  .home-hero-content .home-hero-description {
+    margin-right: auto;
+    margin-left: auto;
+    font-size: 14px;
+  }
+
+  .home-actions {
+    gap: 10px;
+  }
+
+  .home-button {
+    min-width: 140px;
+  }
+
+  .home-cart-circle {
+    width: min(78vw, 290px);
+    padding: 20px;
+  }
+
+  .home-section {
+    padding: 36px 0 48px;
+  }
+
+  .home-category-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .home-category {
+    min-height: 115px;
+    padding: 15px;
+  }
+}

@@ -1,14 +1,14 @@
+
 from uuid import UUID
 
 import jwt
 from jwt.exceptions import InvalidTokenError
-from fastapi import Depends, HTTPException, status
+from fastapi import Cookie, Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from core.token import SECRET_KEY, ALGORITHM
-
 from db.dependencies import get_db
 from models.college import College
 from models.users import User
@@ -22,19 +22,28 @@ def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(
         bearer_scheme
     ),
+    cookie_token: str | None = Cookie(
+        default=None,
+        alias="educycle_access_token",
+    ),
     db: Session = Depends(get_db),
 ) -> UserProfile:
-    # 1. Check whether a Bearer token was provided.
-    if credentials is None:
+    # Prefer an explicitly provided Bearer token for compatibility.
+    # Otherwise, use the HttpOnly authentication cookie.
+    token = (
+        credentials.credentials
+        if credentials is not None
+        else cookie_token
+    )
+
+    if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required",
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    token = credentials.credentials
-
-    # 2. Verify the JWT signature, expiry and required claims.
+    # Verify the JWT signature, expiry, and required claims.
     try:
         payload = jwt.decode(
             token,
@@ -57,7 +66,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         ) from None
 
-    # 3. Load the user from PostgreSQL.
+    # Load the user and their college name.
     statement = (
         select(User, College.name.label("college_name"))
         .outerjoin(College, User.college_id == College.id)
@@ -74,7 +83,7 @@ def get_current_user(
 
     user, college_name = result
 
-    # 4. Reject suspended and deactivated accounts.
+    # Reject suspended or deactivated accounts.
     if user.status != "active":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,

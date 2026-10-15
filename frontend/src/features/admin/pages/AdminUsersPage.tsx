@@ -1,0 +1,71 @@
+import { useEffect, useState } from 'react'
+import AdminConfirmDialog from '../components/AdminConfirmDialog'
+import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
+import AdminPageHeader from '../components/AdminPageHeader'
+import AdminSearchBar from '../components/AdminSearchBar'
+import AdminStatusBadge from '../components/AdminStatusBadge'
+import { adminApi } from '../services/adminApi'
+import type { AdminUser } from '../types/admin'
+
+export default function AdminUsersPage() {
+  const [users, setUsers] = useState<AdminUser[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [search, setSearch] = useState('')
+  const [selected, setSelected] = useState<AdminUser | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    adminApi.getUsers().then((data) => { if (active) setUsers(data) })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load users.') })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [])
+
+  const filtered = users.filter((user) =>
+    `${user.full_name} ${user.email} ${user.role} ${user.status}`.toLowerCase().includes(search.toLowerCase().trim()),
+  )
+
+  async function updateStatus() {
+    if (!selected) return
+    setSaving(true)
+    const nextStatus = selected.status === 'active' ? 'suspended' : 'active'
+    try {
+      const updated = await adminApi.updateUserStatus(selected.id, nextStatus)
+      setUsers((current) => current.map((user) => user.id === updated.id ? updated : user))
+      setSelected(null)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to update user.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const columns: AdminTableColumn<AdminUser>[] = [
+    { key: 'user', heading: 'User', render: (user) => <div className="admin-user-cell"><strong>{user.full_name}</strong><span>{user.email}</span></div> },
+    { key: 'role', heading: 'Role', render: (user) => <span className="admin-capitalize">{user.role}</span> },
+    { key: 'status', heading: 'Status', render: (user) => <AdminStatusBadge status={user.status} /> },
+    { key: 'action', heading: 'Access', render: (user) => user.role === 'admin' ? <span className="admin-muted">Protected</span> : <button className="admin-text-button" type="button" onClick={() => setSelected(user)}>{user.status === 'active' ? 'Suspend' : 'Activate'}</button> },
+  ]
+
+  return (
+    <>
+      <AdminPageHeader eyebrow="PEOPLE" title="Users" description="Review member accounts and manage access to the marketplace." />
+      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      <section className="admin-panel">
+        <div className="admin-panel-toolbar"><span>{users.length} accounts</span><AdminSearchBar value={search} onChange={setSearch} placeholder="Search name, email or role" /></div>
+        <AdminDataTable rows={filtered} columns={columns} getRowKey={(user) => user.id} loading={loading} error={error} emptyMessage="No users match this search." />
+      </section>
+      <AdminConfirmDialog
+        open={Boolean(selected)}
+        title={selected?.status === 'active' ? 'Suspend this account?' : 'Reactivate this account?'}
+        message={selected ? `${selected.full_name} will ${selected.status === 'active' ? 'lose' : 'regain'} access to the marketplace.` : ''}
+        confirmLabel={selected?.status === 'active' ? 'Suspend account' : 'Reactivate account'}
+        busy={saving}
+        onCancel={() => setSelected(null)}
+        onConfirm={() => void updateStatus()}
+      />
+    </>
+  )
+}

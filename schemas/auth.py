@@ -71,6 +71,7 @@ class UserRegister(BaseModel):
         return None
 
 
+
 class UserLogin(BaseModel):
     email: EmailStr
 
@@ -78,6 +79,8 @@ class UserLogin(BaseModel):
         min_length=8,
         max_length=128,
     )
+
+    remember_me: bool = False
 
     @field_validator("email")
     @classmethod
@@ -103,7 +106,8 @@ class UserProfile(UserResponse):
     college_name: str | None = None
 
 
+
 class UserLoginResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+    message: str = "Login successful"
     user: UserResponse
+

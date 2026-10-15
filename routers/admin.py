@@ -10,6 +10,7 @@ from core.admin_dependencies import require_admin
 from db.dependencies import get_db
 from models.users import User
 from models.college import College
+from models.category import Category
 from models.listing import Listing
 from models.report import Report
 from schemas.admin import (
@@ -20,6 +21,7 @@ from schemas.admin import (
 )
 from schemas.auth import UserProfile
 from schemas.colleges import CollegeResponse
+from schemas.categories import CategoryCreate, CategoryResponse
 
 router = APIRouter(
     prefix="/admin",
@@ -129,4 +131,35 @@ def add_college(
         ) from exc
 
     return college
+
+
+@router.post(
+    "/categories",
+    response_model=CategoryResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_category(
+    category_data: CategoryCreate,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Create a category. Admin access is required."""
+
+    category = Category(
+        name=category_data.name.strip(),
+        slug=category_data.slug,
+        parent_id=category_data.parent_id,
+    )
+    try:
+        db.add(category)
+        db.commit()
+        db.refresh(category)
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A category with this slug already exists.",
+        ) from exc
+
+    return category
 

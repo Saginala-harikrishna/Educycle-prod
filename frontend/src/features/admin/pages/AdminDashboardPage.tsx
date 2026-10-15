@@ -1,0 +1,33 @@
+import { Link } from 'react-router-dom'
+import AdminPageHeader from '../components/AdminPageHeader'
+import AdminStatCard from '../components/AdminStatCard'
+import { useAdminDashboard } from '../hooks/useAdminDashboard'
+
+export default function AdminDashboardPage() {
+  const { stats, loading, error } = useAdminDashboard()
+
+  return (
+    <>
+      <AdminPageHeader
+        eyebrow="OVERVIEW"
+        title="Dashboard"
+        description="A live snapshot of your campus marketplace."
+      />
+      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      <section className="admin-stats-grid" aria-label="Marketplace totals">
+        <AdminStatCard label="Registered users" value={loading ? '—' : stats?.number_of_users ?? 0} detail="Across all campuses" tone="blue" />
+        <AdminStatCard label="Active listings" value={loading ? '—' : stats?.number_of_listings ?? 0} detail="Items in the marketplace" tone="green" />
+        <AdminStatCard label="Colleges" value={loading ? '—' : stats?.number_of_colleges ?? 0} detail="Campus communities" tone="orange" />
+        <AdminStatCard label="Reports" value={loading ? '—' : stats?.number_of_reports ?? 0} detail="Submitted by members" tone="red" />
+      </section>
+      <section className="admin-panel admin-shortcuts-panel">
+        <div className="admin-panel-heading"><div><p className="admin-page-eyebrow">QUICK ACCESS</p><h2>Manage the marketplace</h2></div></div>
+        <div className="admin-shortcuts">
+          <Link to="/admin/users"><span>♙</span><strong>Review users</strong><small>Manage account access</small><b aria-hidden="true">→</b></Link>
+          <Link to="/admin/listings"><span>▤</span><strong>Browse listings</strong><small>See current marketplace items</small><b aria-hidden="true">→</b></Link>
+          <Link to="/admin/colleges"><span>⌂</span><strong>Add a college</strong><small>Expand campus coverage</small><b aria-hidden="true">→</b></Link>
+        </div>
+      </section>
+    </>
+  )
+}

@@ -1,6 +1,10 @@
-from fastapi import APIRouter,HTTPException, Depends, status
 
+import os
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
+
 from models.users import User
 from schemas.auth import (
     UserRegister,
@@ -50,6 +54,7 @@ def register(
 )
 def login(
     data: UserLogin,
+    response: Response,
     db: Session = Depends(get_db),
 ):
     user = authenticate_user(db, data)
@@ -61,17 +66,59 @@ def login(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
-    access_token = create_access_token(
-        user_id=str(user.id),
+    # Remember me: 30 days.
+    # Regular login: 8-hour token, held in a browser-session cookie.
+    token_lifetime = (
+        timedelta(days=30)
+        if data.remember_me
+        else timedelta(hours=8)
     )
 
+    access_token = create_access_token(
+        user_id=str(user.id),
+        expires_delta=token_lifetime,
+    )
+
+    cookie_options = {
+        "key": "educycle_access_token",
+        "value": access_token,
+        "httponly": True,
+        "secure": (
+            os.getenv("COOKIE_SECURE", "false").lower() == "true"
+        ),
+        "samesite": "lax",
+        "path": "/",
+    }
+
+    # A persistent cookie is created only when Remember me is checked.
+    if data.remember_me:
+        cookie_options["max_age"] = 30 * 24 * 60 * 60
+
+    response.set_cookie(**cookie_options)
+
     return UserLoginResponse(
-        access_token=access_token,
-        token_type="bearer",
+        message="Login successful",
         user=user,
     )
 
 
-@router.get("/me", response_model=UserProfile)
-def get_me(current_user: UserProfile = Depends(get_current_user)):
+@router.get(
+    "/me",
+    response_model=UserProfile,
+)
+def get_me(
+    current_user: UserProfile = Depends(get_current_user),
+):
     return current_user
+
+
+@router.post("/logout")
+def logout(response: Response):
+    response.delete_cookie(
+        key="educycle_access_token",
+        path="/",
+        httponly=True,
+        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
+        samesite="lax",
+    )
+    return {"message": "Logged out successfully"}

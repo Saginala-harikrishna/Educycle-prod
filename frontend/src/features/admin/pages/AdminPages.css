@@ -1,0 +1,131 @@
+
+.admin-login-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+}
+
+.admin-login-header {
+  min-height: 76px;
+  padding: 0 6%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #eee;
+}
+
+.admin-brand {
+  font-size: 25px;
+  font-weight: 600;
+  letter-spacing: -1.2px;
+}
+
+.admin-brand span {
+  color: var(--color-blue);
+}
+
+.admin-header-label,
+.admin-eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+}
+
+.admin-header-label {
+  color: var(--color-pewter);
+}
+
+.admin-login-content {
+  width: min(100% - 40px, 420px);
+  margin: auto;
+  padding: 64px 0;
+}
+
+.admin-login-mark {
+  width: 42px;
+  height: 42px;
+  margin-bottom: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-ash);
+}
+
+.admin-login-mark span {
+  width: 13px;
+  height: 13px;
+  border: 2px solid var(--color-blue);
+  border-radius: 3px;
+  transform: rotate(45deg);
+}
+
+.admin-eyebrow {
+  margin-bottom: 14px;
+  color: var(--color-blue);
+}
+
+.admin-login-content h1 {
+  margin-bottom: 12px;
+  font-size: clamp(34px, 5vw, 44px);
+  line-height: 1.15;
+}
+
+.admin-login-description {
+  margin-bottom: 32px;
+  color: var(--color-pewter);
+  line-height: 1.8;
+}
+
+.admin-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-top: 24px;
+}
+
+.admin-login-button.cds--btn {
+  width: 100%;
+  max-width: none;
+  min-height: 48px;
+  justify-content: center;
+  background: var(--color-blue);
+  border: none;
+}
+
+.admin-login-button.cds--btn:hover {
+  background: #3159c5;
+}
+
+.admin-back-link {
+  display: inline-block;
+  margin-top: 28px;
+  color: var(--color-graphite);
+  font-size: 13px;
+}
+
+.admin-back-link:hover {
+  color: var(--color-blue);
+}
+
+.admin-login-footer {
+  padding: 24px;
+  border-top: 1px solid #eee;
+  color: var(--color-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 480px) {
+  .admin-login-header {
+    padding: 0 20px;
+  }
+
+  .admin-header-label {
+    font-size: 9px;
+  }
+
+  .admin-login-content {
+    padding: 48px 0;
+  }
+}

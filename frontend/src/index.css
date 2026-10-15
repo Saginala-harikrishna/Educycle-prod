@@ -1,0 +1,100 @@
+
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #171a20;
+  background: #ffffff;
+
+  --color-carbon: #171a20;
+  --color-graphite: #393c41;
+  --color-pewter: #5c5e62;
+  --color-muted: #8e8e8e;
+  --color-border: #eeeeee;
+  --color-silver: #d0d1d2;
+  --color-ash: #f4f4f4;
+  --color-white: #ffffff;
+  --color-blue: #3e6ae1;
+
+  --font-body: Arial, Helvetica, sans-serif;
+  --content-width: 1440px;
+
+  --radius-sm: 4px;
+  --transition-fast: 0.2s ease;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-carbon);
+  background: var(--color-white);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 3px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+::selection {
+  color: var(--color-white);
+  background: var(--color-blue);
+}
