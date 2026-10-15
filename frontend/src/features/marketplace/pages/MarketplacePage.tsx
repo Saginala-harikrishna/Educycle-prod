@@ -1,5 +1,6 @@
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useLocation } from 'react-router-dom'
 import MarketplaceContent, {
   type Listing,
@@ -8,6 +9,7 @@ import MarketplaceHeader from '../components/MarketplaceHeader'
 import MarketplaceSidebar from '../components/MarketplaceSidebar'
 import CreateListingPage from './CreateListingPage'
 import ListingPage from './ListingPage'
+import { listingKeys } from '../api/listingKeys'
 import './MarketplacePage.css'
 
 type ApiListingImage = {
@@ -64,6 +66,25 @@ function mapApiListing(item: ApiListing): Listing {
     location: item.college_name,
     image: firstImage?.image_url ?? '',
   }
+}
+
+async function fetchMarketplaceListings(signal: AbortSignal): Promise<Listing[]> {
+  const response = await fetch('/api/listings/?limit=100&offset=0', {
+    method: 'GET',
+    credentials: 'include',
+    signal,
+  })
+
+  if (response.status === 401) {
+    throw new Error('Please sign in to view marketplace listings.')
+  }
+
+  if (!response.ok) {
+    throw new Error(`Failed to load listings (${response.status}).`)
+  }
+
+  const data: ApiListing[] = await response.json()
+  return data.map(mapApiListing)
 }
 
 /* const listings: Listing[] = [
@@ -182,9 +203,21 @@ export default function MarketplacePage() {
   const showingMyListings = location.pathname === '/my-listings'
   const showingCreateListing = location.pathname === '/marketplace/create'
   const showingEmbeddedPage = showingMyListings || showingCreateListing
-  const [listings, setListings] = useState<Listing[]>([])
-  const [loadingListings, setLoadingListings] = useState(true)
-  const [listingsError, setListingsError] = useState('')
+  const {
+    data: listings = [],
+    isLoading: loadingListings,
+    error: listingsQueryError,
+  } = useQuery({
+    queryKey: listingKeys.marketplace(),
+    queryFn: ({ signal }) => fetchMarketplaceListings(signal),
+    enabled: !showingEmbeddedPage,
+  })
+  const listingsError =
+    listingsQueryError instanceof Error
+      ? listingsQueryError.message
+      : listingsQueryError
+        ? 'Unable to connect to the marketplace.'
+        : ''
   const [search, setSearch] = useState('')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [priceFilters, setPriceFilters] = useState<string[]>([])
@@ -194,55 +227,7 @@ export default function MarketplacePage() {
   const [sort, setSort] = useState('newest')
   const [favorites, setFavorites] = useState<string[]>([])
   const [locationFilter, setLocationFilter] = useState('All locations')
-
-  useEffect(() => {
-    if (showingEmbeddedPage) return
-
-    const controller = new AbortController()
-
-    async function fetchListings() {
-      setLoadingListings(true)
-      setListingsError('')
-
-      try {
-        const response = await fetch('/api/listings/?limit=100&offset=0', {
-          method: 'GET',
-          credentials: 'include',
-          signal: controller.signal,
-        })
-
-        if (response.status === 401) {
-          setListingsError('Please sign in to view marketplace listings.')
-          return
-        }
-
-        if (!response.ok) {
-          throw new Error(`Failed to load listings (${response.status}).`)
-        }
-
-        const data: ApiListing[] = await response.json()
-        setListings(data.map(mapApiListing))
-      } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-          return
-        }
-
-        setListingsError(
-          error instanceof Error
-            ? error.message
-            : 'Unable to connect to the marketplace.',
-        )
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoadingListings(false)
-        }
-      }
-    }
-
-    void fetchListings()
-
-    return () => controller.abort()
-  }, [showingEmbeddedPage])
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
 
   const filteredListings = useMemo(() => {
     const result = listings.filter((item) => {
@@ -318,12 +303,12 @@ export default function MarketplacePage() {
     <div className="marketplace-page">
       <MarketplaceHeader
         search={search}
-        favoriteCount={favorites.length}
         onSearchChange={setSearch}
       />
 
       <div className="marketplace-layout">
         <MarketplaceSidebar
+          mobileOpen={mobileFiltersOpen}
           selectedCategories={selectedCategories}
           priceFilters={priceFilters}
           selectedConditions={selectedConditions}
@@ -350,8 +335,20 @@ export default function MarketplacePage() {
             error={listingsError}
             sort={sort}
             favorites={favorites}
+            mobileFiltersOpen={mobileFiltersOpen}
+            activeFilterCount={
+              selectedCategories.length +
+              priceFilters.length +
+              selectedConditions.length +
+              Number(minPrice !== '') +
+              Number(maxPrice !== '') +
+              Number(locationFilter !== 'All locations')
+            }
             onSortChange={setSort}
             onToggleFavorite={toggleFavorite}
+            onToggleMobileFilters={() =>
+              setMobileFiltersOpen((open) => !open)
+            }
             onClearFilters={clearFilters}
           />
         )}

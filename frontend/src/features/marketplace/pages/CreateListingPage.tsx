@@ -1,6 +1,8 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
+import { listingKeys } from '../api/listingKeys'
 import './CreateListingPage.css'
 
 type Category = {
@@ -20,6 +22,7 @@ export default function CreateListingPage({
   embedded = false,
 }: CreateListingPageProps) {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [categories, setCategories] = useState<Category[]>([])
   const [loadingCategories, setLoadingCategories] = useState(true)
   const [categoryError, setCategoryError] = useState('')
@@ -193,6 +196,7 @@ export default function CreateListingPage({
         throw new Error(message)
       }
 
+      await queryClient.invalidateQueries({ queryKey: listingKeys.all })
       navigate('/my-listings')
     } catch (error) {
       setSubmitError(

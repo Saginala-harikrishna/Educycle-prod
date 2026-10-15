@@ -1,4 +1,5 @@
 import SearchIcon from '@mui/icons-material/Search'
+import TuneIcon from '@mui/icons-material/Tune'
 import MarketplaceListingCard from './MarketplaceListingCard'
 
 export type Listing = {
@@ -17,7 +18,10 @@ type MarketplaceContentProps = {
   error: string
   sort: string
   favorites: string[]
+  mobileFiltersOpen: boolean
+  activeFilterCount: number
   onSortChange: (value: string) => void
+  onToggleMobileFilters: () => void
   onToggleFavorite: (id: string) => void
   onClearFilters: () => void
 }
@@ -28,7 +32,10 @@ export default function MarketplaceContent({
   error,
   sort,
   favorites,
+  mobileFiltersOpen,
+  activeFilterCount,
   onSortChange,
+  onToggleMobileFilters,
   onToggleFavorite,
   onClearFilters,
 }: MarketplaceContentProps) {
@@ -42,6 +49,16 @@ export default function MarketplaceContent({
 
         <div className="market-results-controls">
           <span>{listings.length} items</span>
+          <button
+            type="button"
+            className="market-mobile-filter-toggle"
+            aria-expanded={mobileFiltersOpen}
+            aria-controls="marketplace-filter-panel"
+            onClick={onToggleMobileFilters}
+          >
+            <TuneIcon fontSize="small" />
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+          </button>
           <select
             value={sort}
             onChange={(event) => onSortChange(event.target.value)}

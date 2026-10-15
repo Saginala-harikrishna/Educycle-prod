@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 export type MyListingImage = {
   id: string
   image_url: string
@@ -52,7 +54,11 @@ export default function MyListingCard({ listing }: MyListingCardProps) {
   )[0]
 
   return (
-    <article className="my-listing-card">
+    <Link
+      className={`my-listing-card${listing.status === 'sold' ? ' is-sold' : ''}`}
+      to={`/my-listings/${listing.id}`}
+      aria-label={`View listing: ${listing.title}`}
+    >
       <div className="my-listing-image">
         {firstImage ? (
           <img
@@ -100,6 +106,6 @@ export default function MyListingCard({ listing }: MyListingCardProps) {
           </span>
         </div>
       </div>
-    </article>
+    </Link>
   )
 }

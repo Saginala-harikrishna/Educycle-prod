@@ -3,6 +3,8 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 
 import HomePage from './features/home/pages/HomePage'
 import MarketplacePage from './features/marketplace/pages/MarketplacePage'
+import ProductDetailPage from './features/marketplace/pages/ProductDetailPage'
+import MyListingDetailPage from './features/marketplace/pages/MyListingDetailPage'
 import LoginPage from './features/auth/pages/LoginPage'
 import RegisterPage from './features/auth/pages/RegisterPage'
 import AdminLoginPage from './features/admin/pages/AdminLoginPage'
@@ -15,14 +17,18 @@ import AdminCollegesPage from './features/admin/pages/AdminCollegesPage'
 import AdminCategoriesPage from './features/admin/pages/AdminCategoriesPage'
 import AdminSettingsPage from './features/admin/pages/AdminSettingsPage'
 import UserPage from './features/auth/pages/UserPage'
+import CartPage from './features/cart/pages/CartPage'
 function App() {
   return (
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/marketplace" element={<MarketplacePage />} />
+        <Route path="/marketplace/:listingId" element={<ProductDetailPage />} />
         <Route path="/marketplace/create" element={<MarketplacePage />} />
         <Route path="/my-listings" element={<MarketplacePage />} />
+        <Route path="/my-listings/:listingId" element={<MyListingDetailPage />} />
+        <Route path="/cart" element={<CartPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 

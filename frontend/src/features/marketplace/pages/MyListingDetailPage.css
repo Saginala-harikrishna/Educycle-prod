@@ -1,0 +1,355 @@
+
+.my-listing-detail-page {
+  padding-bottom: 40px;
+}
+
+.listing-management {
+  width: min(1180px, calc(100% - 48px));
+  margin: 36px auto 0;
+  padding: 28px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.listing-management-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.listing-management-eyebrow {
+  margin: 0 0 8px;
+  color: #3e6ae1;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+.listing-management-heading h2 {
+  margin: 0;
+  color: #171a20;
+  font-size: 24px;
+}
+
+.listing-management-heading > div > p:last-child {
+  margin: 8px 0 0;
+  color: #686b70;
+  font-size: 14px;
+}
+
+.listing-edit-form {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0 28px;
+}
+
+.listing-edit-form h1 {
+  margin: 0 0 8px;
+  color: #171a20;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.listing-edit-form label {
+  margin-top: 6px;
+  color: #393c41;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.listing-edit-form input,
+.listing-edit-form select,
+.listing-edit-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d5d8dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #171a20;
+  font: inherit;
+}
+
+.listing-edit-form textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.listing-edit-form input:focus-visible,
+.listing-edit-form select:focus-visible,
+.listing-edit-form textarea:focus-visible {
+  outline: 2px solid #3e6ae1;
+  outline-offset: 2px;
+}
+
+.listing-edit-form input:disabled,
+.listing-edit-form select:disabled {
+  background: #f4f5f6;
+  color: #686b70;
+}
+
+.listing-edit-fields-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.listing-edit-fields-row > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.listing-edit-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.listing-edit-form-actions button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #d5d8dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #171a20;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.listing-edit-form-actions button[type='submit'] {
+  border-color: #3e6ae1;
+  background: #3e6ae1;
+  color: #fff;
+}
+
+.listing-edit-form-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.listing-status {
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: #f0f2f5;
+  color: #393c41;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.listing-status.status-active {
+  background: #e8f7ed;
+  color: #176b36;
+}
+
+.listing-status.status-sold {
+  background: #fff1d6;
+  color: #865600;
+}
+
+.listing-management-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.listing-management-actions button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.listing-management-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.listing-edit-button {
+  background: #3e6ae1;
+  color: #fff;
+}
+
+.listing-edit-button:hover:not(:disabled) {
+  background: #3158c5;
+}
+
+.listing-sold-button {
+  border-color: #d5d8dd !important;
+  background: #fff;
+  color: #171a20;
+}
+
+.listing-sold-button:hover:not(:disabled) {
+  background: #f4f5f6;
+}
+
+.listing-delete-button {
+  border-color: #f0c8c5 !important;
+  background: #fff;
+  color: #b42318;
+}
+
+.listing-delete-button:hover:not(:disabled) {
+  background: #fff1f0;
+}
+
+.listing-management-summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #eceef0;
+  color: #686b70;
+  font-size: 14px;
+}
+
+.listing-management-summary strong {
+  color: #171a20;
+}
+
+.listing-management-error {
+  margin: 20px 0 0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #fff1f0;
+  color: #b42318;
+  font-size: 14px;
+}
+
+.listing-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(19 31 25 / 45%);
+}
+
+.listing-confirm-dialog {
+  width: min(420px, 100%);
+  padding: 24px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 18px 60px rgb(10 25 17 / 18%);
+}
+
+.listing-confirm-dialog h2 {
+  margin: 0 0 9px;
+  color: #171a20;
+  font-size: 19px;
+}
+
+.listing-confirm-dialog p {
+  margin: 0;
+  color: #686b70;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.listing-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+.listing-confirm-actions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #d5d8dd;
+  border-radius: 6px;
+  background: #fff;
+  color: #393c41;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.listing-confirm-actions .listing-confirm-submit {
+  border-color: #b42318;
+  background: #b42318;
+  color: #fff;
+}
+
+.listing-confirm-actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.listing-confirm-actions button:focus-visible {
+  outline: 2px solid #3e6ae1;
+  outline-offset: 2px;
+}
+
+@media (max-width: 700px) {
+  .listing-management {
+    width: calc(100% - 32px);
+    margin-top: 24px;
+    padding: 20px;
+    border-radius: 12px;
+  }
+
+  .listing-management-heading h2 {
+    font-size: 20px;
+  }
+
+  .listing-management-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .listing-management-actions button {
+    width: 100%;
+  }
+
+  .listing-edit-form h1 {
+    font-size: 24px;
+  }
+
+  .listing-edit-fields-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .listing-edit-form-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .listing-edit-form-actions button {
+    width: 100%;
+    padding: 0 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-management-actions button {
+    transition: none;
+  }
+
+  .listing-edit-form-actions button {
+    transition: none;
+  }
+}

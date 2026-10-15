@@ -5,6 +5,7 @@ import MenuBookOutlinedIcon from '@mui/icons-material/MenuBookOutlined'
 import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined'
 
 type MarketplaceSidebarProps = {
+  mobileOpen: boolean
   selectedCategories: string[]
   priceFilters: string[]
   selectedConditions: string[]
@@ -43,6 +44,7 @@ function toggleValue(
 }
 
 export default function MarketplaceSidebar({
+  mobileOpen,
   selectedCategories,
   priceFilters,
   selectedConditions,
@@ -58,7 +60,13 @@ export default function MarketplaceSidebar({
   onClearFilters,
 }: MarketplaceSidebarProps) {
   return (
-    <aside className="market-sidebar">
+    <aside
+      id="marketplace-filter-panel"
+      className={
+        mobileOpen ? 'market-sidebar is-mobile-open' : 'market-sidebar'
+      }
+      aria-label="Marketplace filters"
+    >
       <div className="market-filter-heading">
         <h2>Filters</h2>
         <button type="button" onClick={onClearFilters}>Clear all</button>

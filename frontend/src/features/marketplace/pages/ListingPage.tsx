@@ -1,8 +1,9 @@
 
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { Link } from 'react-router-dom'
 import MyListingCard, { type MyListing } from '../components/MyListingCard'
+import { listingKeys } from '../api/listingKeys'
 import './ListingPage.css'
 
 type ListingPageProps = {
@@ -12,61 +13,42 @@ type ListingPageProps = {
 export default function ListingPage({
   embedded = false,
 }: ListingPageProps) {
-  const [listings, setListings] = useState<MyListing[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const {
+    data: listings = [],
+    isLoading: loading,
+    error: queryError,
+    refetch,
+  } = useQuery<MyListing[]>({
+    queryKey: listingKeys.mine(),
+    queryFn: async ({ signal }) => {
+      const response = await fetch(
+        '/api/listings/me?limit=100&offset=0',
+        {
+          method: 'GET',
+          credentials: 'include',
+          signal,
+        },
+      )
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function fetchMyListings() {
-      setLoading(true)
-      setError('')
-
-      try {
-        const response = await fetch(
-          '/api/listings/me?limit=100&offset=0',
-          {
-            method: 'GET',
-            credentials: 'include',
-            signal: controller.signal,
-          },
-        )
-
-        if (response.status === 401) {
-          setError('Please sign in to view your listings.')
-          return
-        }
-
-        if (!response.ok) {
-          throw new Error(
-            `Unable to load your listings (${response.status}).`,
-          )
-        }
-
-        const data: MyListing[] = await response.json()
-        setListings(data)
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          return
-        }
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Something went wrong while loading your listings.',
-        )
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false)
-        }
+      if (response.status === 401) {
+        throw new Error('Please sign in to view your listings.')
       }
-    }
 
-    void fetchMyListings()
+      if (!response.ok) {
+        throw new Error(
+          `Unable to load your listings (${response.status}).`,
+        )
+      }
 
-    return () => controller.abort()
-  }, [])
+      return response.json() as Promise<MyListing[]>
+    },
+  })
+  const error =
+    queryError instanceof Error
+      ? queryError.message
+      : queryError
+        ? 'Something went wrong while loading your listings.'
+        : ''
 
   return (
     <main
@@ -118,7 +100,7 @@ export default function ListingPage({
 
             <button
               type="button"
-              onClick={() => window.location.reload()}
+              onClick={() => void refetch()}
             >
               Try again
             </button>
