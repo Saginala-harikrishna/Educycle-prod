@@ -32,6 +32,7 @@ from services.listing_services import (
     get_listing,
     get_listings,
     get_my_listings,
+    mark_listing_as_sold,
     update_listing,
 )
 
@@ -118,6 +119,7 @@ def get_listings_endpoint(
 def get_my_listings_endpoint(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    status_filter: str | None = Query(None),
     db: Session = Depends(get_db),
     current_user: UserProfile = Depends(get_current_user),
 ):
@@ -126,6 +128,37 @@ def get_my_listings_endpoint(
         seller_id=current_user.id,
         limit=limit,
         offset=offset,
+        status_filter=status_filter,
+    )
+
+
+@router.get("/me/sold", response_model=list[ListingResponse])
+def get_my_sold_listings_endpoint(
+    db: Session = Depends(get_db),
+    current_user: UserProfile = Depends(get_current_user),
+):
+    return get_my_listings(
+        db=db,
+        seller_id=current_user.id,
+        status_filter="sold",
+        limit=100,
+        offset=0,
+    )
+
+
+@router.post(
+    "/{listing_id}/mark-sold",
+    response_model=ListingResponse,
+)
+def mark_listing_as_sold_endpoint(
+    listing_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: UserProfile = Depends(get_current_user),
+):
+    return mark_listing_as_sold(
+        db=db,
+        listing_id=listing_id,
+        seller_id=current_user.id,
     )
 
 
@@ -133,8 +166,13 @@ def get_my_listings_endpoint(
 def get_listing_endpoint(
     listing_id: UUID,
     db: Session = Depends(get_db),
+    current_user: UserProfile = Depends(get_current_user),
 ):
-    return get_listing(db=db, listing_id=listing_id)
+    return get_listing(
+        db=db,
+        listing_id=listing_id,
+        viewer_id=current_user.id,
+    )
 
 
 @router.patch("/{listing_id}", response_model=ListingResponse)

@@ -67,6 +67,10 @@ class ListingResponse(BaseModel):
     id: UUID
     seller_id: UUID
     seller_name: str = Field(validation_alias=AliasPath("seller", "full_name"))
+    seller_telegram_username: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("seller", "telegram_username"),
+    )
     college_id: UUID
     college_name: str = Field(validation_alias=AliasPath("college", "name"))
     category_id: UUID | None

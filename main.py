@@ -8,6 +8,7 @@ from routers.admin import router as admin_router
 from routers.listings import router as listings_router
 from routers.pages import router as pages_router
 from routers.categories import router as categories_router
+from routers.carts import router as carts_router
 app = FastAPI(title="EduCycle API")
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -23,3 +24,4 @@ app.include_router(admin_router)
 app.include_router(listings_router)
 app.include_router(pages_router)
 app.include_router(categories_router)
+app.include_router(carts_router)

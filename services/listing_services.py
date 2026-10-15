@@ -1,12 +1,13 @@
 
 import logging
+from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Sequence
 from uuid import UUID
 
 import cloudinary.uploader
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
@@ -183,7 +184,15 @@ def get_my_listings(
     seller_id: UUID,
     limit: int = 20,
     offset: int = 0,
+    status_filter: str | None = None,
 ) -> list[Listing]:
+    allowed_statuses = {"draft", "active", "reserved", "sold"}
+    if status_filter is not None and status_filter not in allowed_statuses:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Invalid listing status filter.",
+        )
+
     statement = (
         select(Listing)
         .options(
@@ -192,22 +201,89 @@ def get_my_listings(
             selectinload(Listing.college),
             selectinload(Listing.category),
         )
-        .where(Listing.seller_id == seller_id)
-        .order_by(Listing.created_at.desc(), Listing.id.desc())
+        .where(
+            Listing.seller_id == seller_id,
+            Listing.status != "removed",
+        )
+    )
+    if status_filter is not None:
+        statement = statement.where(Listing.status == status_filter)
+
+    statement = (
+        statement.order_by(
+            case(
+                (Listing.status == "active", 0),
+                (Listing.status == "sold", 1),
+                else_=2,
+            ),
+            Listing.created_at.desc(),
+            Listing.id.desc(),
+        )
         .offset(offset)
         .limit(limit)
     )
     return list(db.scalars(statement).all())
 
 
-def get_listing(db: Session, listing_id: UUID) -> Listing:
+def mark_listing_as_sold(
+    db: Session,
+    listing_id: UUID,
+    seller_id: UUID,
+) -> Listing:
+    try:
+        listing = db.scalar(
+            select(Listing)
+            .where(Listing.id == listing_id)
+            .with_for_update()
+        )
+        if listing is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Listing not found",
+            )
+        if listing.seller_id != seller_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You cannot modify this listing",
+            )
+        if listing.status != "active":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Only active listings can be marked as sold",
+            )
+
+        listing.status = "sold"
+        listing.sold_at = datetime.now(timezone.utc)
+        db.commit()
+        db.refresh(listing)
+        _ = listing.images
+        return listing
+    except Exception:
+        db.rollback()
+        raise
+
+
+def get_listing(
+    db: Session,
+    listing_id: UUID,
+    viewer_id: UUID | None = None,
+) -> Listing:
     statement = (
         select(Listing)
-        .options(selectinload(Listing.images))
-        .where(Listing.id == listing_id, Listing.status == "active")
+        .options(
+            selectinload(Listing.images),
+            selectinload(Listing.seller),
+            selectinload(Listing.college),
+            selectinload(Listing.category),
+        )
+        .where(Listing.id == listing_id)
     )
     listing = db.scalar(statement)
-    if listing is None:
+    if (
+        listing is None
+        or listing.status == "removed"
+        or (listing.status != "active" and listing.seller_id != viewer_id)
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Listing not found.",
