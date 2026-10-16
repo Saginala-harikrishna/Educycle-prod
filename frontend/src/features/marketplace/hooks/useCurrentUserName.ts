@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiFetch } from '../../../lib/api'
 
 type CurrentUser = {
   full_name: string
@@ -12,7 +13,7 @@ export default function useCurrentUserName() {
 
     async function fetchCurrentUser() {
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await apiFetch('/auth/me', {
           method: 'GET',
           credentials: 'include',
           signal: controller.signal,

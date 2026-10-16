@@ -4,6 +4,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { Link } from 'react-router-dom'
 import MyListingCard, { type MyListing } from '../components/MyListingCard'
 import { listingKeys } from '../api/listingKeys'
+import { apiFetch } from '../../../lib/api'
 import './ListingPage.css'
 
 type ListingPageProps = {
@@ -21,8 +22,8 @@ export default function ListingPage({
   } = useQuery<MyListing[]>({
     queryKey: listingKeys.mine(),
     queryFn: async ({ signal }) => {
-      const response = await fetch(
-        '/api/listings/me?limit=100&offset=0',
+      const response = await apiFetch(
+        '/listings/me?limit=100&offset=0',
         {
           method: 'GET',
           credentials: 'include',

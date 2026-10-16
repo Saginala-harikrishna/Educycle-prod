@@ -1,0 +1,9 @@
+
+gcloud run deploy educycle-prod \
+    --image=asia-south1-docker.pkg.dev/educycle-511804/educycle-repo/educycle-app:latest \
+    --platform=managed \
+    --region=asia-south1 \
+    --allow-unauthenticated \
+    --port=8080 \
+    --set-env-vars="DB_USER=postgres,DB_HOST=db.dlqvnowvlmaftoiusftm.supabase.co,DB_PORT=5432,DB_NAME=postgres,JWT_ALGORITHM=HS256,ACCESS_TOKEN_EXPIRE_MINUTES=30,CLOUDINARY_CLOUD_NAME=vren4ueg,CLOUDINARY_API_KEY=YOUR_CLOUDINARY_API_KEY" \
+    --set-secrets="DB_PASSWORD=educycle-db-password:latest,JWT_SECRET_KEY=educycle-jwt-secret:latest,CLOUDINARY_API_SECRET=educycle-cloudinary-secret:latest,CLOUDINARY_URL=educycle-cloudinary-url:latest"

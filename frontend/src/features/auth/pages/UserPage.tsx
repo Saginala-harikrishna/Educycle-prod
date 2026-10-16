@@ -8,6 +8,7 @@ import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
 import RefreshOutlinedIcon from '@mui/icons-material/Refresh'
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
+import { apiFetch } from '../../../lib/api'
 import './UserPage.css'
 
 type UserProfile = {
@@ -34,7 +35,7 @@ export default function UserPage() {
       setError('')
 
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await apiFetch('/auth/me', {
           method: 'GET',
           credentials: 'include',
           signal: controller.signal,
@@ -74,7 +75,7 @@ export default function UserPage() {
     setError('')
 
     try {
-      const response = await fetch('/api/auth/me', {
+      const response = await apiFetch('/auth/me', {
         credentials: 'include',
       })
 
@@ -104,7 +105,7 @@ export default function UserPage() {
     setLogoutError('')
 
     try {
-      const response = await fetch('/api/auth/logout', {
+      const response = await apiFetch('/auth/logout', {
         method: 'POST',
         credentials: 'include',
       })

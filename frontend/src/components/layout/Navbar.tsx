@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
+import { apiFetch } from '../../lib/api'
 import './Navbar.css'
 
 type AuthUser = {
@@ -23,7 +24,7 @@ export default function Navbar() {
 
     async function fetchCurrentUser() {
       try {
-        const response = await fetch('/api/auth/me', {
+        const response = await apiFetch('/auth/me', {
           method: 'GET',
           credentials: 'include',
         })

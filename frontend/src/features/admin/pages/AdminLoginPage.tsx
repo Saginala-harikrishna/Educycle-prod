@@ -7,6 +7,7 @@ import {
   PasswordInput,
   TextInput,
 } from '@carbon/react'
+import { apiFetch } from '../../../lib/api'
 import './AdminPages.css'
 
 type AdminProfile = {
@@ -36,7 +37,7 @@ export default function AdminLoginPage() {
     setLoading(true)
 
     try {
-      const loginResponse = await fetch('/api/auth/login', {
+      const loginResponse = await apiFetch('/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -67,7 +68,7 @@ export default function AdminLoginPage() {
 
       // Reject ordinary student accounts before opening the dashboard.
       if (result.user.role !== 'admin') {
-        await fetch('/api/auth/logout', {
+        await apiFetch('/auth/logout', {
           method: 'POST',
           credentials: 'include',
         })
@@ -78,12 +79,12 @@ export default function AdminLoginPage() {
       }
 
       // Verify the authenticated account against the protected admin API.
-      const profileResponse = await fetch('/api/admin/me', {
+      const profileResponse = await apiFetch('/admin/me', {
         credentials: 'include',
       })
 
       if (!profileResponse.ok) {
-        await fetch('/api/auth/logout', {
+        await apiFetch('/auth/logout', {
           method: 'POST',
           credentials: 'include',
         })
@@ -96,7 +97,7 @@ export default function AdminLoginPage() {
       const profile = (await profileResponse.json()) as AdminProfile
 
       if (profile.role !== 'admin' || profile.status !== 'active') {
-        await fetch('/api/auth/logout', {
+        await apiFetch('/auth/logout', {
           method: 'POST',
           credentials: 'include',
         })

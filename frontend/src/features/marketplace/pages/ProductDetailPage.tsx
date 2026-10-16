@@ -11,6 +11,7 @@ import useCurrentUserName from '../hooks/useCurrentUserName'
 import useCart from '../../cart/hooks/useCart'
 import { listingKeys } from '../api/listingKeys'
 import type { ListingDetail } from '../types/listingDetail'
+import { apiFetch } from '../../../lib/api'
 import './ProductDetailPage.css'
 
 export default function ProductDetailPage() {
@@ -32,7 +33,7 @@ export default function ProductDetailPage() {
     queryFn: async ({ signal }) => {
       if (!listingId) throw new Error('Listing ID is missing.')
 
-      const response = await fetch(`/api/listings/${listingId}`, {
+      const response = await apiFetch(`/listings/${listingId}`, {
         method: 'GET',
         credentials: 'include',
         signal,

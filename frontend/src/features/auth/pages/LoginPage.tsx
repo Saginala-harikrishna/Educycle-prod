@@ -8,6 +8,7 @@ import {
   PasswordInput,
   TextInput,
 } from '@carbon/react'
+import { apiFetch } from '../../../lib/api'
 import './AuthPages.css'
 
 type LoginResponse = {
@@ -35,7 +36,7 @@ export default function LoginPage() {
     setLoading(true)
 
     try {
-      const response = await fetch('/api/auth/login', {
+      const response = await apiFetch('/auth/login', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

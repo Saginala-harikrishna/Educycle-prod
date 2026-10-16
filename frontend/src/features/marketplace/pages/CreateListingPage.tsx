@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { listingKeys } from '../api/listingKeys'
+import { apiFetch } from '../../../lib/api'
 import './CreateListingPage.css'
 
 type Category = {
@@ -71,7 +72,7 @@ export default function CreateListingPage({
       setCategoryError('')
 
       try {
-        const response = await fetch('/api/categories/', {
+        const response = await apiFetch('/categories/', {
           method: 'GET',
           credentials: 'include',
           signal: controller.signal,
@@ -162,7 +163,7 @@ export default function CreateListingPage({
     selectedImages.forEach((image) => formData.append('images', image))
 
     try {
-      const response = await fetch('/api/listings/', {
+      const response = await apiFetch('/listings/', {
         method: 'POST',
         credentials: 'include',
         body: formData,

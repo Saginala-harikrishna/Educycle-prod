@@ -11,7 +11,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: 'https://educycle-prod-618579435556.asia-south1.run.app',
+        target: 'https://educycle-prod-df7lgwea6q-el.a.run.app',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },

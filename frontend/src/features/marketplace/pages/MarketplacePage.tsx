@@ -10,6 +10,7 @@ import MarketplaceSidebar from '../components/MarketplaceSidebar'
 import CreateListingPage from './CreateListingPage'
 import ListingPage from './ListingPage'
 import { listingKeys } from '../api/listingKeys'
+import { apiFetch } from '../../../lib/api'
 import './MarketplacePage.css'
 
 type ApiListingImage = {
@@ -69,7 +70,7 @@ function mapApiListing(item: ApiListing): Listing {
 }
 
 async function fetchMarketplaceListings(signal: AbortSignal): Promise<Listing[]> {
-  const response = await fetch('/api/listings/?limit=100&offset=0', {
+  const response = await apiFetch('/listings/?limit=100&offset=0', {
     method: 'GET',
     credentials: 'include',
     signal,

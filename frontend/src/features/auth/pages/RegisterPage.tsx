@@ -8,6 +8,7 @@ import {
   PasswordInput,
   TextInput,
 } from '@carbon/react'
+import { apiFetch } from '../../../lib/api'
 import './AuthPages.css'
 
 type College = {
@@ -82,7 +83,7 @@ export default function RegisterPage() {
         setCollegesLoading(true)
         setCollegeError('')
 
-        const response = await fetch('/api/colleges/', {
+        const response = await apiFetch('/colleges/', {
           signal: controller.signal,
         })
 
@@ -152,7 +153,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const response = await fetch('/api/auth/register', {
+      const response = await apiFetch('/auth/register', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

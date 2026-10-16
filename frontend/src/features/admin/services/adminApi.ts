@@ -8,9 +8,10 @@ import type {
   AdminProfile,
   AdminUser,
 } from '../types/admin'
+import { apiFetch } from '../../../lib/api'
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(path, {
+  const response = await apiFetch(path, {
     ...init,
     credentials: 'include',
     headers: {
@@ -37,28 +38,28 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const adminApi = {
-  getProfile: () => request<AdminProfile>('/api/admin/me'),
-  getDashboard: () => request<AdminDashboardStats>('/api/admin/dashboard'),
-  getUsers: () => request<AdminUser[]>('/api/admin/users'),
+  getProfile: () => request<AdminProfile>('/admin/me'),
+  getDashboard: () => request<AdminDashboardStats>('/admin/dashboard'),
+  getUsers: () => request<AdminUser[]>('/admin/users'),
   updateUserStatus: (id: string, status: string) =>
-    request<AdminUser>(`/api/admin/users/${id}/status`, {
+    request<AdminUser>(`/admin/users/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
   getListings: () =>
-    request<AdminListing[]>('/api/listings/?limit=100&offset=0'),
-  getColleges: () => request<AdminCollege[]>('/api/colleges/'),
+    request<AdminListing[]>('/listings/?limit=100&offset=0'),
+  getColleges: () => request<AdminCollege[]>('/colleges/'),
   createCollege: (college: AdminCollegeInput) =>
-    request<AdminCollege>('/api/admin/add-college', {
+    request<AdminCollege>('/admin/add-college', {
       method: 'POST',
       body: JSON.stringify(college),
     }),
-  getCategories: () => request<AdminCategory[]>('/api/categories/'),
+  getCategories: () => request<AdminCategory[]>('/categories/'),
   createCategory: (category: AdminCategoryInput) =>
-    request<AdminCategory>('/api/admin/categories', {
+    request<AdminCategory>('/admin/categories', {
       method: 'POST',
       body: JSON.stringify(category),
     }),
   logout: () =>
-    request<void>('/api/auth/logout', { method: 'POST' }),
+    request<void>('/auth/logout', { method: 'POST' }),
 }

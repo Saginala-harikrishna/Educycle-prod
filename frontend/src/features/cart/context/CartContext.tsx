@@ -6,9 +6,10 @@ import {
 } from '@tanstack/react-query'
 import type { Cart } from '../types/cart'
 import { CartContext, cartQueryKey } from './cartContextValue'
+import { apiFetch } from '../../../lib/api'
 
 async function requestCart<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
+  const response = await apiFetch(url, {
     ...init,
     credentials: 'include',
     headers: {
@@ -36,13 +37,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const cartQuery = useQuery<Cart>({
     queryKey: cartQueryKey,
-    queryFn: () => requestCart<Cart>('/api/cart'),
+    queryFn: () => requestCart<Cart>('/cart'),
     staleTime: 15_000,
   })
 
   const addMutation = useMutation({
     mutationFn: (listingId: string) =>
-      requestCart<Cart>('/api/cart/items', {
+      requestCart<Cart>('/cart/items', {
         method: 'POST',
         body: JSON.stringify({ listing_id: listingId }),
       }),
@@ -51,14 +52,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const removeMutation = useMutation({
     mutationFn: (itemId: string) =>
-      requestCart<void>(`/api/cart/items/${itemId}`, { method: 'DELETE' }),
+      requestCart<void>(`/cart/items/${itemId}`, { method: 'DELETE' }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: cartQueryKey }),
   })
 
   const clearMutation = useMutation({
     mutationFn: () =>
-      requestCart<void>('/api/cart', { method: 'DELETE' }),
+      requestCart<void>('/cart', { method: 'DELETE' }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: cartQueryKey }),
   })

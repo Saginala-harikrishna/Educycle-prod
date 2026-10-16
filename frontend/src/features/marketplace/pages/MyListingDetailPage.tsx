@@ -10,6 +10,7 @@ import type { MyListing } from '../components/MyListingCard'
 import useCurrentUserName from '../hooks/useCurrentUserName'
 import { listingKeys } from '../api/listingKeys'
 import type { ListingDetail } from '../types/listingDetail'
+import { apiFetch } from '../../../lib/api'
 import './ProductDetailPage.css'
 import './MyListingDetailPage.css'
 
@@ -49,7 +50,7 @@ export default function MyListingDetailPage() {
     queryFn: async ({ signal }) => {
       if (!listingId) throw new Error('Listing ID is missing.')
 
-      const response = await fetch(`/api/listings/${listingId}`, {
+      const response = await apiFetch(`/listings/${listingId}`, {
         method: 'GET',
         credentials: 'include',
         signal,
@@ -89,7 +90,7 @@ export default function MyListingDetailPage() {
     queryKey: ['categories'],
     enabled: isEditing,
     queryFn: async ({ signal }) => {
-      const response = await fetch('/api/categories/', {
+      const response = await apiFetch('/categories/', {
         credentials: 'include',
         signal,
       })
@@ -137,7 +138,7 @@ export default function MyListingDetailPage() {
     setActionError('')
 
     try {
-      const response = await fetch(`/api/listings/${listing.id}`, {
+      const response = await apiFetch(`/listings/${listing.id}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -185,8 +186,8 @@ export default function MyListingDetailPage() {
     setActionError('')
 
     try {
-      const response = await fetch(
-        `/api/listings/${listing.id}/mark-sold`,
+      const response = await apiFetch(
+        `/listings/${listing.id}/mark-sold`,
         {
           method: 'POST',
           credentials: 'include',
@@ -221,7 +222,7 @@ export default function MyListingDetailPage() {
     setActionError('')
 
     try {
-      const response = await fetch(`/api/listings/${listing.id}`, {
+      const response = await apiFetch(`/listings/${listing.id}`, {
         method: 'DELETE',
         credentials: 'include',
       })
