@@ -151,9 +151,10 @@
 .admin-status-badge.status-pending,.admin-status-badge.status-reviewing,.admin-status-badge.status-reserved { background: #fff3df; color: #95651d; }
 .admin-status-badge.status-sold { background: #edf0f6; color: #59677b; }
 .admin-capitalize { text-transform: capitalize; }
-.admin-muted { color: #98a19c; font-size: 11px; }
-.admin-text-button { padding: 5px 8px; border: 0; border-radius: 3px; background: transparent; color: #256b52; font-size: 11px; font-weight: 650; }
+.admin-text-button { padding: 5px 8px; border: 0; border-radius: 3px; background: transparent; color: #256b52; font-size: 11px; font-weight: 650; cursor: pointer; }
 .admin-text-button:hover { background: #eaf4ee; }
+.admin-text-button.is-danger { color: #b84b40; }
+.admin-text-button.is-danger:hover { background: #fdf0ee; }
 
 .admin-button { min-height: 37px; padding: 0 14px; border: 1px solid transparent; border-radius: 4px; font-size: 12px; font-weight: 650; }
 .admin-button:disabled { cursor: not-allowed; opacity: 0.55; }

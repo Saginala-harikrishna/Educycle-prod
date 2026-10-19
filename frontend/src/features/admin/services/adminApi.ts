@@ -54,12 +54,16 @@ export const adminApi = {
       method: 'POST',
       body: JSON.stringify(college),
     }),
+  deleteCollege: (id: string) =>
+    request<void>(`/admin/colleges/${id}`, { method: 'DELETE' }),
   getCategories: () => request<AdminCategory[]>('/categories/'),
   createCategory: (category: AdminCategoryInput) =>
     request<AdminCategory>('/admin/categories', {
       method: 'POST',
       body: JSON.stringify(category),
     }),
+  deleteCategory: (id: string) =>
+    request<void>(`/admin/categories/${id}`, { method: 'DELETE' }),
   logout: () =>
     request<void>('/auth/logout', { method: 'POST' }),
 }

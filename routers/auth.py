@@ -84,9 +84,9 @@ def login(
         "value": access_token,
         "httponly": True,
         "secure": (
-            os.getenv("COOKIE_SECURE", "false").lower() == "true"
+            os.getenv("COOKIE_SECURE", "true").lower() != "false"
         ),
-        "samesite": "lax",
+        "samesite": "none",  # must be 'none' for cross-site (Vercel → GCP)
         "path": "/",
     }
 
@@ -118,7 +118,7 @@ def logout(response: Response):
         key="educycle_access_token",
         path="/",
         httponly=True,
-        secure=os.getenv("COOKIE_SECURE", "false").lower() == "true",
-        samesite="lax",
+        secure=os.getenv("COOKIE_SECURE", "true").lower() != "false",
+        samesite="none",  # must match the flags used when setting the cookie
     )
     return {"message": "Logged out successfully"}

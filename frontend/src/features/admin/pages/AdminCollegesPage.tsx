@@ -1,7 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
 import AdminSearchBar from '../components/AdminSearchBar'
+import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminCollege } from '../types/admin'
 
@@ -15,6 +17,8 @@ export default function AdminCollegesPage() {
   const [city, setCity] = useState('')
   const [state, setState] = useState('')
   const [saving, setSaving] = useState(false)
+  const [selectedCollege, setSelectedCollege] = useState<AdminCollege | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -39,11 +43,42 @@ export default function AdminCollegesPage() {
     }
   }
 
+  async function handleDeleteCollege() {
+    if (!selectedCollege) return
+    setDeleting(true)
+    setError('')
+    try {
+      await adminApi.deleteCollege(selectedCollege.id)
+      setColleges((current) => current.filter((c) => c.id !== selectedCollege.id))
+      setSelectedCollege(null)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete college.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const filtered = colleges.filter((college) => `${college.name} ${college.short_name ?? ''} ${college.city} ${college.state}`.toLowerCase().includes(search.toLowerCase().trim()))
   const columns: AdminTableColumn<AdminCollege>[] = [
     { key: 'name', heading: 'College', render: (college) => <div className="admin-user-cell"><strong>{college.name}</strong><span>{college.short_name || 'No short name'}</span></div> },
     { key: 'city', heading: 'City', render: (college) => college.city },
     { key: 'state', heading: 'State', render: (college) => college.state },
+    {
+      key: 'action',
+      heading: 'Action',
+      render: (college) => (
+        <button
+          className="admin-text-button is-danger"
+          type="button"
+          onClick={() => {
+            setError('')
+            setSelectedCollege(college)
+          }}
+        >
+          Delete
+        </button>
+      ),
+    },
   ]
 
   return (
@@ -61,9 +96,22 @@ export default function AdminCollegesPage() {
         </form>
       </section>
       <section className="admin-panel">
-        <div className="admin-panel-toolbar"><span>{colleges.length} colleges</span><AdminSearchBar value={search} onChange={setSearch} placeholder="Search college or location" /></div>
+        <div className="admin-panel-toolbar">
+          <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${colleges.length} colleges`}</span>
+          <AdminSearchBar value={search} onChange={setSearch} placeholder="Search college or location" />
+        </div>
         <AdminDataTable rows={filtered} columns={columns} getRowKey={(college) => college.id} loading={loading} error={error} emptyMessage="No colleges match this search." />
       </section>
+
+      <AdminConfirmDialog
+        open={Boolean(selectedCollege)}
+        title="Delete this college?"
+        message={selectedCollege ? `Are you sure you want to delete "${selectedCollege.name}"? This action cannot be undone.` : ''}
+        confirmLabel="Delete college"
+        busy={deleting}
+        onCancel={() => setSelectedCollege(null)}
+        onConfirm={() => void handleDeleteCollege()}
+      />
     </>
   )
 }

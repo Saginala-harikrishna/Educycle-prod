@@ -6,6 +6,8 @@ import BiotechOutlinedIcon from '@mui/icons-material/BiotechOutlined'
 import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
 import TerminalOutlinedIcon from '@mui/icons-material/TerminalOutlined'
 import Navbar from '../../../components/layout/Navbar'
+import Seo from '../../../components/common/Seo'
+import Skeleton from '../../../components/common/Skeleton'
 import './HomePage.css'
 
 const categories = [
@@ -69,9 +71,40 @@ function CartIllustration() {
   )
 }
 
+/** Mini listing card skeleton for the home page featured section */
+function FeaturedListingSkeleton() {
+  return (
+    <div
+      className="market-product-card"
+      aria-hidden="true"
+      style={{ pointerEvents: 'none' }}
+    >
+      {/* image */}
+      <div className="market-product-image">
+        <Skeleton variant="rect" width="100%" height="100%" borderRadius={5} />
+      </div>
+      {/* info */}
+      <div className="market-product-info">
+        <Skeleton variant="text" width={55} height={10} style={{ marginBottom: 10 }} />
+        <Skeleton variant="text" width="90%" height={13} style={{ marginBottom: 5 }} />
+        <Skeleton variant="text" width="65%" height={13} style={{ marginBottom: 14 }} />
+        <Skeleton variant="text" width={65} height={19} style={{ marginBottom: 5 }} />
+        <Skeleton variant="text" width={80} height={12} style={{ marginBottom: 8 }} />
+        <Skeleton variant="text" width={100} height={12} />
+      </div>
+    </div>
+  )
+}
+
 export default function HomePage() {
   return (
     <div className="home-page">
+      <Seo
+        title="EduCycle | Campus Marketplace for Textbooks, Electronics & Student Essentials"
+        description="Buy, sell, and reuse academic essentials within your college community. Find textbooks, electronics, lab equipment, and study tools on EduCycle - the campus marketplace."
+        canonical="/"
+        keywords="campus marketplace, college textbooks, buy used textbooks, student marketplace, college reuse, lab equipment second hand, EduCycle"
+      />
       <Navbar />
 
       <main>
@@ -145,12 +178,16 @@ export default function HomePage() {
               <p>Explore items shared by your campus community.</p>
             </div>
 
-            <div className="home-featured-placeholder">
-              Featured listings will appear here once we connect the API.
-              <p>
-                <Link to="/marketplace">Browse all listings →</Link>
-              </p>
+            {/* Featured listings skeleton preview */}
+            <div className="market-product-grid home-featured-grid">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <FeaturedListingSkeleton key={i} />
+              ))}
             </div>
+
+            <p className="home-featured-browse">
+              <Link to="/marketplace">Browse all listings →</Link>
+            </p>
           </div>
         </section>
       </main>

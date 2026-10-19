@@ -1,6 +1,7 @@
 import SearchIcon from '@mui/icons-material/Search'
 import TuneIcon from '@mui/icons-material/Tune'
 import MarketplaceListingCard from './MarketplaceListingCard'
+import MarketplaceListingCardSkeleton from './MarketplaceListingCardSkeleton'
 
 export type Listing = {
   id: string
@@ -48,7 +49,7 @@ export default function MarketplaceContent({
         </div>
 
         <div className="market-results-controls">
-          <span>{listings.length} items</span>
+          <span>{loading ? '' : `${listings.length} items`}</span>
           <button
             type="button"
             className="market-mobile-filter-toggle"
@@ -73,9 +74,9 @@ export default function MarketplaceContent({
 
       <div className="market-product-grid">
         {loading && (
-          <div className="market-empty-state" role="status">
-            <p>Loading listings...</p>
-          </div>
+          Array.from({ length: 12 }).map((_, index) => (
+            <MarketplaceListingCardSkeleton key={index} />
+          ))
         )}
 
         {error && (

@@ -106,6 +106,59 @@ def update_user_status(
         "status": user.status,
     }
 
+@router.delete(
+    "/colleges/{college_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_college(
+    college_id: UUID,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Delete a college. Admin access is required."""
+    college = db.get(College, college_id)
+    if not college:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="College not found",
+        )
+
+    # Prevent deletion if users are registered under this college
+    user_exists = db.scalar(
+        select(User.id)
+        .where(User.college_id == college_id)
+        .limit(1)
+    )
+    if user_exists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this college because users are registered under it.",
+        )
+
+    # Prevent deletion if listings are associated with this college
+    listing_exists = db.scalar(
+        select(Listing.id)
+        .where(Listing.college_id == college_id)
+        .limit(1)
+    )
+    if listing_exists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this college because listings are associated with it.",
+        )
+
+    try:
+        db.delete(college)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this college because related records depend on it.",
+        ) from exc
+
+    return None
+    
 @router.post(
     "/add-college",
     response_model=CollegeResponse,
@@ -132,6 +185,70 @@ def add_college(
 
     return college
 
+
+@router.delete(
+    "/categories/{category_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_category(
+    category_id: UUID,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Delete a category. Admin access is required."""
+
+    category = db.get(Category, category_id)
+
+    if not category:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Category not found",
+        )
+
+    # Prevent deletion if listings use this category.
+    listing_exists = db.scalar(
+        select(Listing.id)
+        .where(Listing.category_id == category_id)
+        .limit(1)
+    )
+
+    if listing_exists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Cannot delete this category because listings "
+                "are associated with it. Remove or reassign those "
+                "listings first."
+            ),
+        )
+
+    # Prevent deletion if this category has child categories.
+    child_exists = db.scalar(
+        select(Category.id)
+        .where(Category.parent_id == category_id)
+        .limit(1)
+    )
+
+    if child_exists:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=(
+                "Cannot delete this category because it has "
+                "subcategories. Delete or reassign them first."
+            ),
+        )
+
+    try:
+        db.delete(category)
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete this category because related records depend on it.",
+        ) from exc
+
+    return None
 
 @router.post(
     "/categories",

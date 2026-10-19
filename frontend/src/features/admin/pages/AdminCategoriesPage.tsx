@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
 import AdminSearchBar from '../components/AdminSearchBar'
 import AdminStatusBadge from '../components/AdminStatusBadge'
+import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminCategory } from '../types/admin'
 
@@ -14,6 +16,8 @@ export default function AdminCategoriesPage() {
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
   const [saving, setSaving] = useState(false)
+  const [selectedCategory, setSelectedCategory] = useState<AdminCategory | null>(null)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -43,12 +47,43 @@ export default function AdminCategoriesPage() {
     }
   }
 
+  async function handleDeleteCategory() {
+    if (!selectedCategory) return
+    setDeleting(true)
+    setError('')
+    try {
+      await adminApi.deleteCategory(selectedCategory.id)
+      setCategories((current) => current.filter((c) => c.id !== selectedCategory.id))
+      setSelectedCategory(null)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to delete category.')
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const filtered = categories.filter((category) => `${category.name} ${category.slug}`.toLowerCase().includes(search.toLowerCase().trim()))
   const columns: AdminTableColumn<AdminCategory>[] = [
     { key: 'name', heading: 'Category', render: (category) => <strong>{category.name}</strong> },
     { key: 'slug', heading: 'Slug', render: (category) => <code className="admin-slug">{category.slug}</code> },
     { key: 'active', heading: 'Visibility', render: (category) => <AdminStatusBadge status={category.is_active ? 'Active' : 'Inactive'} /> },
     { key: 'created', heading: 'Added', render: (category) => new Date(category.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) },
+    {
+      key: 'action',
+      heading: 'Action',
+      render: (category) => (
+        <button
+          className="admin-text-button is-danger"
+          type="button"
+          onClick={() => {
+            setError('')
+            setSelectedCategory(category)
+          }}
+        >
+          Delete
+        </button>
+      ),
+    },
   ]
 
   return (
@@ -64,9 +99,22 @@ export default function AdminCategoriesPage() {
         </form>
       </section>
       <section className="admin-panel">
-        <div className="admin-panel-toolbar"><span>{categories.length} categories</span><AdminSearchBar value={search} onChange={setSearch} placeholder="Search categories" /></div>
+        <div className="admin-panel-toolbar">
+          <span>{loading ? <Skeleton variant="text" width={85} height={14} style={{ display: 'inline-block' }} /> : `${categories.length} categories`}</span>
+          <AdminSearchBar value={search} onChange={setSearch} placeholder="Search categories" />
+        </div>
         <AdminDataTable rows={filtered} columns={columns} getRowKey={(category) => category.id} loading={loading} error={error} emptyMessage="No categories match this search." />
       </section>
+
+      <AdminConfirmDialog
+        open={Boolean(selectedCategory)}
+        title="Delete this category?"
+        message={selectedCategory ? `Are you sure you want to delete "${selectedCategory.name}"? This action cannot be undone.` : ''}
+        confirmLabel="Delete category"
+        busy={deleting}
+        onCancel={() => setSelectedCategory(null)}
+        onConfirm={() => void handleDeleteCategory()}
+      />
     </>
   )
 }

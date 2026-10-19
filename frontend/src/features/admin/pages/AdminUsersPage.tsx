@@ -4,6 +4,7 @@ import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTa
 import AdminPageHeader from '../components/AdminPageHeader'
 import AdminSearchBar from '../components/AdminSearchBar'
 import AdminStatusBadge from '../components/AdminStatusBadge'
+import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminUser } from '../types/admin'
 
@@ -54,7 +55,10 @@ export default function AdminUsersPage() {
       <AdminPageHeader eyebrow="PEOPLE" title="Users" description="Review member accounts and manage access to the marketplace." />
       {error && <p className="admin-inline-error" role="alert">{error}</p>}
       <section className="admin-panel">
-        <div className="admin-panel-toolbar"><span>{users.length} accounts</span><AdminSearchBar value={search} onChange={setSearch} placeholder="Search name, email or role" /></div>
+        <div className="admin-panel-toolbar">
+          <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${users.length} accounts`}</span>
+          <AdminSearchBar value={search} onChange={setSearch} placeholder="Search name, email or role" />
+        </div>
         <AdminDataTable rows={filtered} columns={columns} getRowKey={(user) => user.id} loading={loading} error={error} emptyMessage="No users match this search." />
       </section>
       <AdminConfirmDialog

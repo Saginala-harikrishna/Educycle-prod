@@ -1,0 +1,17 @@
+{
+  "name": "EduCycle - Campus Marketplace",
+  "short_name": "EduCycle",
+  "description": "Buy, sell and reuse academic essentials, textbooks, electronics, and lab equipment within your college campus.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#3E6AE1",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "48x48 72x72 96x96 128x128 256x256 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

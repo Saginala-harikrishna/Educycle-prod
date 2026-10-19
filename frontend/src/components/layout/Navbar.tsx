@@ -1,57 +1,16 @@
-
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { NavLink, Link } from 'react-router-dom'
-import { apiFetch } from '../../lib/api'
+import { useCurrentUser } from '../../features/marketplace/hooks/useCurrentUserName'
+import Skeleton from '../common/Skeleton'
 import './Navbar.css'
-
-type AuthUser = {
-  id: string
-  full_name: string
-  email: string
-  role: string
-}
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [user, setUser] = useState<AuthUser | null>(null)
+  const { user, isLoading } = useCurrentUser()
 
   function closeMenu() {
     setMenuOpen(false)
   }
-
-  useEffect(() => {
-    let cancelled = false
-
-    async function fetchCurrentUser() {
-      try {
-        const response = await apiFetch('/auth/me', {
-          method: 'GET',
-          credentials: 'include',
-        })
-
-        if (!response.ok) {
-          if (!cancelled) setUser(null)
-          return
-        }
-
-        const currentUser: AuthUser = await response.json()
-
-        if (!cancelled) {
-          setUser(currentUser)
-        }
-      } catch {
-        if (!cancelled) {
-          setUser(null)
-        }
-      }
-    }
-
-    void fetchCurrentUser()
-
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   return (
     <header className="site-header">
@@ -106,7 +65,19 @@ export default function Navbar() {
             Explore items
           </Link>
 
-          {user ? (
+          {isLoading ? (
+            <div
+              className="navbar-user"
+              style={{ opacity: 0.85, pointerEvents: 'none', display: 'flex', alignItems: 'center', gap: 10 }}
+              aria-hidden="true"
+            >
+              <Skeleton variant="circular" width={28} height={28} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <Skeleton variant="text" width={75} height={12} />
+                <Skeleton variant="text" width={50} height={10} />
+              </div>
+            </div>
+          ) : user ? (
             <div
               className="navbar-user"
               title={user.email}

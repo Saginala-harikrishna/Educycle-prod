@@ -98,3 +98,99 @@ h3 {
   color: var(--color-white);
   background: var(--color-blue);
 }
+
+/* ─── Material-UI Style Skeleton Loading System ─────────────────────────── */
+
+:root {
+  --skeleton-base: #e8ecf0;
+  --skeleton-shine: #f5f7fa;
+  --skeleton-radius: 6px;
+  --skeleton-duration: 1.6s;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -700px 0;
+  }
+  100% {
+    background-position: 700px 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.skeleton {
+  display: block;
+  background-color: var(--skeleton-base);
+  border-radius: var(--skeleton-radius);
+  user-select: none;
+}
+
+/* Wave animation (shimmer) */
+.skeleton-wave {
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-base) 25%,
+    var(--skeleton-shine) 50%,
+    var(--skeleton-base) 75%
+  );
+  background-size: 1400px 100%;
+  animation: skeleton-shimmer var(--skeleton-duration) ease-in-out infinite;
+}
+
+/* Pulse animation */
+.skeleton-pulse {
+  background-color: var(--skeleton-base);
+  animation: skeleton-pulse var(--skeleton-duration) ease-in-out infinite;
+}
+
+/* No animation */
+.skeleton-animation-none {
+  animation: none;
+}
+
+/* Variants */
+.skeleton-text {
+  height: 1.15em;
+  border-radius: 4px;
+}
+
+.skeleton-circular,
+.skeleton-circle {
+  border-radius: 50%;
+}
+
+.skeleton-rectangular,
+.skeleton-rect {
+  border-radius: 0;
+}
+
+.skeleton-rounded {
+  border-radius: var(--skeleton-radius);
+}
+
+.skeleton-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.skeleton-wrapper > .skeleton-hidden-content {
+  visibility: hidden;
+}
+
+.skeleton-wrapper > .skeleton-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

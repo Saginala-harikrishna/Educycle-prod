@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import AdminHeader from '../components/AdminHeader'
 import AdminSidebar from '../components/AdminSidebar'
+import AdminLayoutSkeleton from '../components/AdminLayoutSkeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminProfile } from '../types/admin'
+import Seo from '../../../components/common/Seo'
 import '../AdminPages.css'
 
 export default function AdminLayout() {
@@ -33,11 +35,12 @@ export default function AdminLayout() {
     }
   }, [location.pathname])
 
-  if (checking) return <main className="admin-gate-message" role="status">Verifying administrator access…</main>
+  if (checking) return <AdminLayoutSkeleton />
   if (unauthorized || !profile) return <Navigate to="/admin/login" replace state={{ from: location }} />
 
   return (
     <div className="admin-shell">
+      <Seo title="Admin Dashboard" noIndex />
       <AdminSidebar />
       <div className="admin-main-column">
         <AdminHeader profile={profile} />

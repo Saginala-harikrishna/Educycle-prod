@@ -9,6 +9,8 @@ import {
   TextInput,
 } from '@carbon/react'
 import { apiFetch } from '../../../lib/api'
+import Seo from '../../../components/common/Seo'
+import Skeleton from '../../../components/common/Skeleton'
 import './AuthPages.css'
 
 type College = {
@@ -196,6 +198,11 @@ export default function RegisterPage() {
 
   return (
     <main className="auth-page">
+      <Seo
+        title="Create Account | EduCycle Campus Marketplace"
+        description="Join EduCycle to connect with students at your college. Buy, sell, and reuse academic textbooks, equipment, and study materials."
+        canonical="/register"
+      />
       <header className="auth-header">
         <Link to="/" className="auth-brand">
           EduCycle<span>.</span>
@@ -254,40 +261,43 @@ export default function RegisterPage() {
           />
 
           <div className="register-college-field">
-            <ComboBox<College>
-              id="register-college"
-              titleText="College or university"
-              placeholder={
-                collegesLoading
-                  ? 'Loading colleges...'
-                  : 'Search by college name, code or city'
-              }
-              items={colleges}
-              itemToString={(college) =>
-                college
-                  ? `${college.name} (${college.short_name})`
-                  : ''
-              }
-              selectedItem={
-                colleges.find((college) => college.id === collegeId) ?? null
-              }
-              onChange={({ selectedItem }) => {
-                setCollegeId(selectedItem?.id ?? '')
-              }}
-              shouldFilterItem={({ item, inputValue }) => {
-                const query = (inputValue ?? '').trim().toLowerCase()
+            {collegesLoading ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label className="cds--label" style={{ fontSize: 12 }}>College or university</label>
+                <Skeleton variant="rectangular" width="100%" height={40} borderRadius={0} />
+              </div>
+            ) : (
+              <ComboBox<College>
+                id="register-college"
+                titleText="College or university"
+                placeholder="Search by college name, code or city"
+                items={colleges}
+                itemToString={(college) =>
+                  college
+                    ? `${college.name} (${college.short_name})`
+                    : ''
+                }
+                selectedItem={
+                  colleges.find((college) => college.id === collegeId) ?? null
+                }
+                onChange={({ selectedItem }) => {
+                  setCollegeId(selectedItem?.id ?? '')
+                }}
+                shouldFilterItem={({ item, inputValue }) => {
+                  const query = (inputValue ?? '').trim().toLowerCase()
 
-                if (!query) return true
+                  if (!query) return true
 
-                return [
-                  item.name,
-                  item.short_name,
-                  item.city,
-                  item.state,
-                ].some((value) => value.toLowerCase().includes(query))
-              }}
-              disabled={collegesLoading || Boolean(collegeError)}
-            />
+                  return [
+                    item.name,
+                    item.short_name,
+                    item.city,
+                    item.state,
+                  ].some((value) => value.toLowerCase().includes(query))
+                }}
+                disabled={Boolean(collegeError)}
+              />
+            )}
 
             {collegeError && (
               <div className="register-college-error">

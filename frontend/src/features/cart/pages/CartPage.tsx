@@ -4,7 +4,9 @@ import { Link } from 'react-router-dom'
 import MarketplaceHeader from '../../marketplace/components/MarketplaceHeader'
 import CartItem from '../components/CartItem'
 import CartSummary from '../components/CartSummary'
+import CartSkeleton from '../components/CartSkeleton'
 import useCart from '../hooks/useCart'
+import Seo from '../../../components/common/Seo'
 import './CartPage.css'
 
 export default function CartPage() {
@@ -41,6 +43,7 @@ export default function CartPage() {
 
   return (
     <div className="marketplace-page cart-page-shell">
+      <Seo title="Your Cart" noIndex />
       <MarketplaceHeader
         search={search}
         onSearchChange={setSearch}
@@ -51,13 +54,13 @@ export default function CartPage() {
             <p className="cart-page-eyebrow">YOUR SELECTION</p>
             <h1>Your cart</h1>
           </div>
-          <span className="cart-page-count">{items.length} items</span>
+          <span className="cart-page-count">{isLoading ? '' : `${items.length} items`}</span>
         </header>
 
         {actionError && <p className="cart-error" role="alert">{actionError}</p>}
 
         {isLoading ? (
-          <div className="cart-state" role="status">Loading your cart...</div>
+          <CartSkeleton />
         ) : error ? (
           <div className="cart-state cart-error-state" role="alert">
             <p>{error}</p>

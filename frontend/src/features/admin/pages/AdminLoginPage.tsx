@@ -8,6 +8,7 @@ import {
   TextInput,
 } from '@carbon/react'
 import { apiFetch } from '../../../lib/api'
+import Seo from '../../../components/common/Seo'
 import './AdminPages.css'
 
 type AdminProfile = {
@@ -119,6 +120,7 @@ export default function AdminLoginPage() {
 
   return (
     <main className="admin-login-page">
+      <Seo title="Admin Login" noIndex />
       <header className="admin-login-header">
         <Link to="/" className="admin-brand">
           EduCycle<span>.</span>

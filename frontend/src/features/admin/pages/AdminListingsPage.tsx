@@ -3,6 +3,7 @@ import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTa
 import AdminPageHeader from '../components/AdminPageHeader'
 import AdminSearchBar from '../components/AdminSearchBar'
 import AdminStatusBadge from '../components/AdminStatusBadge'
+import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminListing } from '../types/admin'
 
@@ -36,7 +37,10 @@ export default function AdminListingsPage() {
       <AdminPageHeader eyebrow="MARKETPLACE" title="Listings" description="Browse items currently available across campus communities." />
       {error && <p className="admin-inline-error" role="alert">{error}</p>}
       <section className="admin-panel">
-        <div className="admin-panel-toolbar"><span>{listings.length} listings</span><AdminSearchBar value={search} onChange={setSearch} placeholder="Search item, seller or campus" /></div>
+        <div className="admin-panel-toolbar">
+          <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${listings.length} listings`}</span>
+          <AdminSearchBar value={search} onChange={setSearch} placeholder="Search item, seller or campus" />
+        </div>
         <AdminDataTable rows={filtered} columns={columns} getRowKey={(listing) => listing.id} loading={loading} error={error} emptyMessage="No listings match this search." />
       </section>
     </>

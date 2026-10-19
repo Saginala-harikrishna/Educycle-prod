@@ -1,9 +1,10 @@
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { listingKeys } from '../api/listingKeys'
 import { apiFetch } from '../../../lib/api'
+import Skeleton from '../../../components/common/Skeleton'
 import './CreateListingPage.css'
 
 type Category = {
@@ -44,25 +45,18 @@ export default function CreateListingPage({
   const [imageError, setImageError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [imagePreviews, setImagePreviews] = useState<(string | null)[]>([
-    null,
-    null,
-    null,
-  ])
+
+  const imagePreviews = useMemo(() => {
+    return images.map((file) => (file ? URL.createObjectURL(file) : null))
+  }, [images])
 
   useEffect(() => {
-    const urls = images.map((file) =>
-      file ? URL.createObjectURL(file) : null,
-    )
-
-    setImagePreviews(urls)
-
     return () => {
-      urls.forEach((url) => {
+      imagePreviews.forEach((url: string | null) => {
         if (url) URL.revokeObjectURL(url)
       })
     }
-  }, [images])
+  }, [imagePreviews])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -270,26 +264,25 @@ export default function CreateListingPage({
 
           <div className="create-listing-field">
             <label htmlFor="listing-category">Category *</label>
-            <select
-              id="listing-category"
-              name="category_id"
-              value={categoryId}
-              onChange={(event) => setCategoryId(event.target.value)}
-              required
-              disabled={loadingCategories || categories.length === 0}
-            >
-              <option value="">
-                {loadingCategories
-                  ? 'Loading categories...'
-                  : 'Select a category'}
-              </option>
-
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
+            {loadingCategories ? (
+              <Skeleton variant="rounded" width="100%" height={44} borderRadius={6} />
+            ) : (
+              <select
+                id="listing-category"
+                name="category_id"
+                value={categoryId}
+                onChange={(event) => setCategoryId(event.target.value)}
+                required
+                disabled={categories.length === 0}
+              >
+                <option value="">Select a category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
             {categoryError && (
               <p className="create-listing-error" role="alert">

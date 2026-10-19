@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import { Link } from 'react-router-dom'
 import MyListingCard, { type MyListing } from '../components/MyListingCard'
+import MyListingCardSkeleton from '../components/MyListingCardSkeleton'
 import { listingKeys } from '../api/listingKeys'
 import { apiFetch } from '../../../lib/api'
 import './ListingPage.css'
@@ -85,12 +86,10 @@ export default function ListingPage({
 
       <section className="my-listings-content">
         {loading ? (
-          <div
-            className="my-listings-message"
-            role="status"
-            aria-live="polite"
-          >
-            Loading your listings...
+          <div className="my-listings-grid" aria-busy="true" aria-label="Loading your listings">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <MyListingCardSkeleton key={index} />
+            ))}
           </div>
         ) : error ? (
           <div

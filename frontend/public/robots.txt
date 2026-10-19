@@ -1,0 +1,23 @@
+# robots.txt for EduCycle
+# https://educycle.tech
+
+# Allow all well-behaved crawlers on public pages
+User-agent: *
+Allow: /
+Allow: /login
+Allow: /register
+Allow: /favicon.svg
+Allow: /manifest.json
+
+# Disallow all authenticated / private routes
+Disallow: /marketplace
+Disallow: /marketplace/*
+Disallow: /my-listings
+Disallow: /my-listings/*
+Disallow: /cart
+Disallow: /profile
+Disallow: /admin
+Disallow: /admin/*
+
+# Sitemap location
+Sitemap: https://educycle.tech/sitemap.xml

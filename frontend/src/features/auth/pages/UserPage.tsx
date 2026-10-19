@@ -9,6 +9,8 @@ import RefreshOutlinedIcon from '@mui/icons-material/Refresh'
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
 import LogoutIcon from '@mui/icons-material/Logout'
 import { apiFetch } from '../../../lib/api'
+import Seo from '../../../components/common/Seo'
+import UserProfileSkeleton from '../components/UserProfileSkeleton'
 import './UserPage.css'
 
 type UserProfile = {
@@ -127,19 +129,17 @@ export default function UserPage() {
 
   if (loading) {
     return (
-      <main className="user-page">
-        <div className="user-state-card" role="status">
-          <span className="user-loading-indicator" />
-          <h1>Loading your profile</h1>
-          <p>Just a moment while we retrieve your account information.</p>
-        </div>
-      </main>
+      <>
+        <Seo title="Loading Profile..." noIndex />
+        <UserProfileSkeleton />
+      </>
     )
   }
 
   if (error || !user) {
     return (
       <main className="user-page">
+        <Seo title="Profile Unavailable" noIndex />
         <div className="user-state-card">
           <div className="user-state-icon">
             <PersonOutlineOutlinedIcon />
@@ -172,6 +172,7 @@ export default function UserPage() {
 
   return (
     <main className="user-page">
+      <Seo title="My Profile" noIndex />
       <header className="user-page-header">
         <Link to="/marketplace" className="user-back-link">
           <ArrowBackOutlinedIcon />

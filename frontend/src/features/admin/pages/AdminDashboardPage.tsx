@@ -15,10 +15,10 @@ export default function AdminDashboardPage() {
       />
       {error && <p className="admin-inline-error" role="alert">{error}</p>}
       <section className="admin-stats-grid" aria-label="Marketplace totals">
-        <AdminStatCard label="Registered users" value={loading ? '—' : stats?.number_of_users ?? 0} detail="Across all campuses" tone="blue" />
-        <AdminStatCard label="Active listings" value={loading ? '—' : stats?.number_of_listings ?? 0} detail="Items in the marketplace" tone="green" />
-        <AdminStatCard label="Colleges" value={loading ? '—' : stats?.number_of_colleges ?? 0} detail="Campus communities" tone="orange" />
-        <AdminStatCard label="Reports" value={loading ? '—' : stats?.number_of_reports ?? 0} detail="Submitted by members" tone="red" />
+        <AdminStatCard label="Registered users" value={stats?.number_of_users ?? 0} detail="Across all campuses" tone="blue" loading={loading} />
+        <AdminStatCard label="Active listings" value={stats?.number_of_listings ?? 0} detail="Items in the marketplace" tone="green" loading={loading} />
+        <AdminStatCard label="Colleges" value={stats?.number_of_colleges ?? 0} detail="Campus communities" tone="orange" loading={loading} />
+        <AdminStatCard label="Reports" value={stats?.number_of_reports ?? 0} detail="Submitted by members" tone="red" loading={loading} />
       </section>
       <section className="admin-panel admin-shortcuts-panel">
         <div className="admin-panel-heading"><div><p className="admin-page-eyebrow">QUICK ACCESS</p><h2>Manage the marketplace</h2></div></div>

@@ -25,3 +25,10 @@ export type ListingDetail = {
   sold_at: string | null
   images: ListingImage[]
 }
+
+export const conditionLabels: Record<ListingDetail['item_condition'], string> = {
+  new: 'New',
+  like_new: 'Like new',
+  good: 'Good condition',
+  fair: 'Fair condition',
+}

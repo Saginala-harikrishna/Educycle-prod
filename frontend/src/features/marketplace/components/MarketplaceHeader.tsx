@@ -3,8 +3,9 @@ import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import useCurrentUserName from '../hooks/useCurrentUserName'
+import { useCurrentUser } from '../hooks/useCurrentUserName'
 import useCart from '../../cart/hooks/useCart'
+import Skeleton from '../../../components/common/Skeleton'
 
 type MarketplaceHeaderProps = {
   search: string
@@ -16,7 +17,7 @@ export default function MarketplaceHeader({
   onSearchChange,
 }: MarketplaceHeaderProps) {
   const navigate = useNavigate()
-  const userName = useCurrentUserName()
+  const { userName, isLoading } = useCurrentUser()
   const { count: cartCount } = useCart()
 
   return (
@@ -68,12 +69,19 @@ export default function MarketplaceHeader({
         <button
           type="button"
           className="market-profile-button"
-          aria-label={userName ? `Signed in as ${userName}` : 'Sign in'}
-          title={userName ?? 'Sign in'}
-          onClick={() => navigate(userName ? '/profile' : '/login')}
+          aria-label={isLoading ? 'Loading profile...' : userName ? `Signed in as ${userName}` : 'Sign in'}
+          title={isLoading ? 'Loading profile...' : userName ?? 'Sign in'}
+          onClick={() => {
+            if (!isLoading) navigate(userName ? '/profile' : '/login')
+          }}
+          disabled={isLoading}
         >
           <PersonOutlineOutlinedIcon />
-          <span className="market-profile-name">{userName ?? 'Sign in'}</span>
+          {isLoading ? (
+            <Skeleton variant="text" width={65} height={14} style={{ display: 'inline-block' }} />
+          ) : (
+            <span className="market-profile-name">{userName ?? 'Sign in'}</span>
+          )}
         </button>
       </nav>
     </header>

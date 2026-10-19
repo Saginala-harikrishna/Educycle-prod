@@ -18,20 +18,76 @@ import AdminCategoriesPage from './features/admin/pages/AdminCategoriesPage'
 import AdminSettingsPage from './features/admin/pages/AdminSettingsPage'
 import UserPage from './features/auth/pages/UserPage'
 import CartPage from './features/cart/pages/CartPage'
+import ProtectedRoute from './components/common/ProtectedRoute'
+
 function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Public routes */}
         <Route path="/" element={<HomePage />} />
-        <Route path="/marketplace" element={<MarketplacePage />} />
-        <Route path="/marketplace/:listingId" element={<ProductDetailPage />} />
-        <Route path="/marketplace/create" element={<MarketplacePage />} />
-        <Route path="/my-listings" element={<MarketplacePage />} />
-        <Route path="/my-listings/:listingId" element={<MyListingDetailPage />} />
-        <Route path="/cart" element={<CartPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
 
+        {/* Protected routes – require authentication */}
+        <Route
+          path="/marketplace"
+          element={
+            <ProtectedRoute>
+              <MarketplacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/marketplace/create"
+          element={
+            <ProtectedRoute>
+              <MarketplacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/marketplace/:listingId"
+          element={
+            <ProtectedRoute>
+              <ProductDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-listings"
+          element={
+            <ProtectedRoute>
+              <MarketplacePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-listings/:listingId"
+          element={
+            <ProtectedRoute>
+              <MyListingDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/cart"
+          element={
+            <ProtectedRoute>
+              <CartPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <UserPage />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Admin routes */}
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<AdminDashboardPage />} />
@@ -44,8 +100,6 @@ function App() {
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
-        <Route path="/profile" element={<UserPage />} />
-      
       </Routes>
     </BrowserRouter>
   )

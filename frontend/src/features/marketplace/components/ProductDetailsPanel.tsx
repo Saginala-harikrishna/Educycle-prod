@@ -1,14 +1,8 @@
 import type { ListingDetail } from '../types/listingDetail'
+import { conditionLabels } from '../types/listingDetail'
 
 type ProductDetailsPanelProps = {
   listing: ListingDetail
-}
-
-export const conditionLabels: Record<ListingDetail['item_condition'], string> = {
-  new: 'New',
-  like_new: 'Like new',
-  good: 'Good condition',
-  fair: 'Fair condition',
 }
 
 export default function ProductDetailsPanel({

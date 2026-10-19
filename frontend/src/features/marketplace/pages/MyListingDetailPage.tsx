@@ -7,10 +7,13 @@ import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined
 import ProductDetailsPanel from '../components/ProductDetailsPanel'
 import ProductImageGallery from '../components/ProductImageGallery'
 import type { MyListing } from '../components/MyListingCard'
-import useCurrentUserName from '../hooks/useCurrentUserName'
+import { useCurrentUser } from '../hooks/useCurrentUserName'
 import { listingKeys } from '../api/listingKeys'
 import type { ListingDetail } from '../types/listingDetail'
 import { apiFetch } from '../../../lib/api'
+import Seo from '../../../components/common/Seo'
+import Skeleton from '../../../components/common/Skeleton'
+import MyListingDetailSkeleton from '../components/MyListingDetailSkeleton'
 import './ProductDetailPage.css'
 import './MyListingDetailPage.css'
 
@@ -31,7 +34,7 @@ type ListingEditDraft = {
 export default function MyListingDetailPage() {
   const { listingId } = useParams<{ listingId: string }>()
   const navigate = useNavigate()
-  const userName = useCurrentUserName()
+  const { userName, isLoading: userLoading } = useCurrentUser()
   const queryClient = useQueryClient()
 
   const [actionError, setActionError] = useState('')
@@ -261,15 +264,17 @@ export default function MyListingDetailPage() {
 
   if (loading) {
     return (
-      <main className="product-detail-state" role="status">
-        Loading your listing...
-      </main>
+      <>
+        <Seo title="Loading Listing..." noIndex />
+        <MyListingDetailSkeleton />
+      </>
     )
   }
 
   if (error || !listing) {
     return (
       <main className="product-detail-state">
+        <Seo title="Listing Not Found" noIndex />
         <p role="alert">{error || 'Listing not found.'}</p>
         <button type="button" onClick={() => navigate('/my-listings')}>
           Back to My Listings
@@ -282,6 +287,7 @@ export default function MyListingDetailPage() {
 
   return (
     <main className="product-detail-page my-listing-detail-page">
+      <Seo title={`Manage ${listing.title}`} noIndex />
       <header className="product-detail-header">
         <button
           type="button"
@@ -297,15 +303,22 @@ export default function MyListingDetailPage() {
         <button
           type="button"
           className="product-detail-account"
-          aria-label={userName ? `Signed in as ${userName}` : 'Sign in'}
-          title={userName ?? 'Sign in'}
-          onClick={() => navigate(userName ? '/profile' : '/login')}
+          aria-label={userLoading ? 'Loading profile...' : userName ? `Signed in as ${userName}` : 'Sign in'}
+          title={userLoading ? 'Loading profile...' : userName ?? 'Sign in'}
+          onClick={() => {
+            if (!userLoading) navigate(userName ? '/profile' : '/login')
+          }}
+          disabled={userLoading}
         >
           <span className="product-detail-account-icon" aria-hidden="true">
             <PersonOutlineOutlinedIcon fontSize="small" />
           </span>
           <span className="product-detail-user-name">
-            {userName ?? 'Sign in'}
+            {userLoading ? (
+              <Skeleton variant="text" width={60} height={13} style={{ display: 'inline-block' }} />
+            ) : (
+              userName ?? 'Sign in'
+            )}
           </span>
         </button>
       </header>

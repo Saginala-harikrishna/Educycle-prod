@@ -9,6 +9,7 @@ import {
   TextInput,
 } from '@carbon/react'
 import { apiFetch } from '../../../lib/api'
+import Seo from '../../../components/common/Seo'
 import './AuthPages.css'
 
 type LoginResponse = {
@@ -79,6 +80,11 @@ export default function LoginPage() {
 
   return (
     <main className="auth-page">
+      <Seo
+        title="Sign In | EduCycle Campus Marketplace"
+        description="Sign in to your EduCycle account to buy, sell, or manage student textbooks and college essentials."
+        canonical="/login"
+      />
       <header className="auth-header">
         <Link to="/" className="auth-brand">
           EduCycle<span>.</span>

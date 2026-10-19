@@ -9,6 +9,7 @@ import MarketplaceHeader from '../components/MarketplaceHeader'
 import MarketplaceSidebar from '../components/MarketplaceSidebar'
 import CreateListingPage from './CreateListingPage'
 import ListingPage from './ListingPage'
+import Seo from '../../../components/common/Seo'
 import { listingKeys } from '../api/listingKeys'
 import { apiFetch } from '../../../lib/api'
 import './MarketplacePage.css'
@@ -302,6 +303,24 @@ export default function MarketplacePage() {
 
   return (
     <div className="marketplace-page">
+      {showingMyListings ? (
+        <Seo
+          title="My Listings"
+          noIndex
+        />
+      ) : showingCreateListing ? (
+        <Seo
+          title="Create New Listing"
+          noIndex
+        />
+      ) : (
+        <Seo
+          title="Campus Marketplace - Buy & Sell Student Essentials"
+          description="Browse campus listings for used textbooks, laptops, electronics, lab coats, and study equipment. Trade directly with verified college students."
+          canonical="/marketplace"
+          keywords="campus marketplace, buy college books, student electronics, used lab gear, college student sales"
+        />
+      )}
       <MarketplaceHeader
         search={search}
         onSearchChange={setSearch}
