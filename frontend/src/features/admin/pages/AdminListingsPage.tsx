@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
 import AdminSearchBar from '../components/AdminSearchBar'
@@ -12,6 +13,8 @@ export default function AdminListingsPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
+  const [selectedListing, setSelectedListing] = useState<AdminListing | null>(null)
+  const [removing, setRemoving] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -20,6 +23,21 @@ export default function AdminListingsPage() {
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
+
+  async function handleRemoveListing() {
+    if (!selectedListing) return
+    setRemoving(true)
+    setError('')
+    try {
+      await adminApi.removeListing(selectedListing.id)
+      setListings((current) => current.filter((listing) => listing.id !== selectedListing.id))
+      setSelectedListing(null)
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Unable to remove listing.')
+    } finally {
+      setRemoving(false)
+    }
+  }
 
   const filtered = listings.filter((listing) =>
     `${listing.title} ${listing.seller_name} ${listing.college_name} ${listing.category_name ?? ''}`.toLowerCase().includes(search.toLowerCase().trim()),
@@ -30,6 +48,22 @@ export default function AdminListingsPage() {
     { key: 'price', heading: 'Price', render: (listing) => listing.listing_type === 'free' ? 'Free' : `₹${Number(listing.price).toLocaleString('en-IN')}` },
     { key: 'status', heading: 'Status', render: (listing) => <AdminStatusBadge status={listing.status} /> },
     { key: 'created', heading: 'Created', render: (listing) => new Date(listing.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) },
+    {
+      key: 'action',
+      heading: 'Action',
+      render: (listing) => (
+        <button
+          className="admin-text-button is-danger"
+          type="button"
+          onClick={() => {
+            setError('')
+            setSelectedListing(listing)
+          }}
+        >
+          Remove
+        </button>
+      ),
+    },
   ]
 
   return (
@@ -43,6 +77,15 @@ export default function AdminListingsPage() {
         </div>
         <AdminDataTable rows={filtered} columns={columns} getRowKey={(listing) => listing.id} loading={loading} error={error} emptyMessage="No listings match this search." />
       </section>
+      <AdminConfirmDialog
+        open={Boolean(selectedListing)}
+        title="Remove this listing?"
+        message={selectedListing ? `"${selectedListing.title}" will be hidden from the public marketplace. Its record will be retained.` : ''}
+        confirmLabel="Remove listing"
+        busy={removing}
+        onCancel={() => setSelectedListing(null)}
+        onConfirm={() => void handleRemoveListing()}
+      />
     </>
   )
 }

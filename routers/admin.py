@@ -158,6 +158,35 @@ def delete_college(
         ) from exc
 
     return None
+
+
+@router.delete(
+    "/listings/{listing_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def admin_remove_listing(
+    listing_id: UUID,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Allow an admin to remove any listing without deleting its record."""
+
+    listing = db.get(Listing, listing_id)
+    if listing is None or listing.status == "removed":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Listing not found.",
+        )
+
+    try:
+        listing.status = "removed"
+        listing.updated_at = func.now()
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return None
     
 @router.post(
     "/add-college",
