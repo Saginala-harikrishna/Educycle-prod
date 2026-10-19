@@ -38,7 +38,7 @@ class Listing(Base):
             name="ck_listings_item_condition",
         ),
         CheckConstraint(
-            "status IN ('draft', 'active', 'reserved', 'sold', 'removed')",
+            "status IN ('draft', 'active', 'reserved', 'sold', 'removed','Flagged')",
             name="ck_listings_status",
         ),
         CheckConstraint(

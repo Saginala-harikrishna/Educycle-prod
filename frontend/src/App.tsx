@@ -12,6 +12,8 @@ import AdminDashboardPage from './features/admin/pages/AdminDashboardPage'
 import AdminLayout from './features/admin/layouts/AdminLayout'
 import AdminUsersPage from './features/admin/pages/AdminUsersPage'
 import AdminListingsPage from './features/admin/pages/AdminListingsPage'
+import AdminSoldListingsPage from './features/admin/pages/AdminSoldListingsPage'
+import AdminFlaggedListingsPage from './features/admin/pages/AdminFlaggedListingsPage'
 import AdminReportsPage from './features/admin/pages/AdminReportsPage'
 import AdminCollegesPage from './features/admin/pages/AdminCollegesPage'
 import AdminCategoriesPage from './features/admin/pages/AdminCategoriesPage'
@@ -93,6 +95,8 @@ function App() {
           <Route index element={<AdminDashboardPage />} />
           <Route path="users" element={<AdminUsersPage />} />
           <Route path="listings" element={<AdminListingsPage />} />
+          <Route path="sold-listings" element={<AdminSoldListingsPage />} />
+          <Route path="flagged-listings" element={<AdminFlaggedListingsPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
           <Route path="colleges" element={<AdminCollegesPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />

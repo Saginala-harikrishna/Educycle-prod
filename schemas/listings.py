@@ -86,7 +86,7 @@ class ListingResponse(BaseModel):
     item_condition: ItemCondition
 
     status: Literal[
-        "draft", "active", "reserved", "sold", "removed"
+        "draft", "active", "reserved", "sold", "removed", "Flagged"
     ]
 
     created_at: datetime

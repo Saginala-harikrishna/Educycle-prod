@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react'
 import Skeleton from '../../../components/common/Skeleton'
 
 type AdminStatCardProps = {
   label: string
-  value: number | string
+  value: ReactNode
   detail: string
   tone: 'green' | 'blue' | 'orange' | 'red'
   loading?: boolean

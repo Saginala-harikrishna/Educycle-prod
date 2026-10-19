@@ -33,7 +33,7 @@ export default function AdminListingsPage() {
       setListings((current) => current.filter((listing) => listing.id !== selectedListing.id))
       setSelectedListing(null)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to remove listing.')
+      setError(reason instanceof Error ? reason.message : 'Unable to Flag listing.')
     } finally {
       setRemoving(false)
     }
@@ -60,7 +60,7 @@ export default function AdminListingsPage() {
             setSelectedListing(listing)
           }}
         >
-          Remove
+          Flag Listing
         </button>
       ),
     },
@@ -79,9 +79,9 @@ export default function AdminListingsPage() {
       </section>
       <AdminConfirmDialog
         open={Boolean(selectedListing)}
-        title="Remove this listing?"
-        message={selectedListing ? `"${selectedListing.title}" will be hidden from the public marketplace. Its record will be retained.` : ''}
-        confirmLabel="Remove listing"
+        title="Flag this listing?"
+        message={selectedListing ? `"${selectedListing.title}" will be Hidden from the public marketplace. Its record will be retained.` : ''}
+        confirmLabel="Flag listing"
         busy={removing}
         onCancel={() => setSelectedListing(null)}
         onConfirm={() => void handleRemoveListing()}

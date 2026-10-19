@@ -62,11 +62,18 @@
 
 .admin-nav-link > span,
 .admin-sidebar-return > span {
+  display: grid;
   width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  place-items: center;
   color: #7d8983;
   font-size: 17px;
   text-align: center;
+  line-height: 1;
 }
+
+.admin-nav-link > span > svg { display: block; width: 20px; height: 20px; }
 
 .admin-nav-link:hover,
 .admin-sidebar-return:hover { background: #f2f6f3; color: var(--admin-ink); }
@@ -147,7 +154,7 @@
 .admin-inline-error { margin: -12px 0 17px; font-size: 12px; }
 .admin-status-badge { display: inline-flex; min-height: 23px; align-items: center; padding: 3px 8px; border-radius: 3px; background: #eef2ef; color: #65716a; font-size: 10px; font-weight: 650; text-transform: capitalize; white-space: nowrap; }
 .admin-status-badge.status-active,.admin-status-badge.status-resolved { background: #e5f4ec; color: #197248; }
-.admin-status-badge.status-suspended,.admin-status-badge.status-removed,.admin-status-badge.status-dismissed { background: #fae9e7; color: #a83f35; }
+.admin-status-badge.status-suspended,.admin-status-badge.status-removed,.admin-status-badge.status-flagged,.admin-status-badge.status-dismissed { background: #fae9e7; color: #a83f35; }
 .admin-status-badge.status-pending,.admin-status-badge.status-reviewing,.admin-status-badge.status-reserved { background: #fff3df; color: #95651d; }
 .admin-status-badge.status-sold { background: #edf0f6; color: #59677b; }
 .admin-capitalize { text-transform: capitalize; }

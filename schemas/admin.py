@@ -1,5 +1,6 @@
 from typing import Literal
 from uuid import UUID
+from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -9,6 +10,7 @@ class AdminDashboardResponse(BaseModel):
     number_of_colleges: int
     number_of_listings: int
     number_of_reports: int
+    sold_value: Decimal
 
 
 class AdminUserResponse(BaseModel):

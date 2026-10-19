@@ -48,6 +48,8 @@ export const adminApi = {
     }),
   getListings: () =>
     request<AdminListing[]>('/listings/?limit=100&offset=0'),
+  getSoldListings: () => request<AdminListing[]>('/admin/sold-listings'),
+  getFlaggedListings: () => request<AdminListing[]>('/admin/flagged-listings'),
   removeListing: (id: string) =>
     request<void>(`/admin/listings/${id}`, { method: 'DELETE' }),
   getColleges: () => request<AdminCollege[]>('/colleges/'),

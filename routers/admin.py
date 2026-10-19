@@ -22,6 +22,7 @@ from schemas.admin import (
 from schemas.auth import UserProfile
 from schemas.colleges import CollegeResponse
 from schemas.categories import CategoryCreate, CategoryResponse
+from schemas.listings import ListingResponse
 
 router = APIRouter(
     prefix="/admin",
@@ -62,11 +63,17 @@ def get_admin_dashboard(
         select(func.count()).select_from(Report)
     ) or 0
 
+    sold_value = db.scalar(
+        select(func.coalesce(func.sum(Listing.price), 0))
+        .where(Listing.status == "sold")
+    ) or 0
+
     return {
         "number_of_users": total_users,
         "number_of_colleges": total_colleges,
         "number_of_listings": total_listings,
         "number_of_reports": total_reports,
+        "sold_value": sold_value,
     }
 
 @router.get("/users", response_model=list[AdminUserResponse])
@@ -160,6 +167,39 @@ def delete_college(
     return None
 
 
+@router.get(
+    "/flagged-listings",
+    response_model=list[ListingResponse],
+)
+def get_flagged_items(
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Return a list of all flagged listings in the system."""
+
+    return db.scalars(
+        select(Listing)
+        .where(Listing.status == "Flagged")
+        .order_by(Listing.updated_at.desc())
+    ).all()
+
+@router.get(
+    "/sold-listings",
+    response_model=list[ListingResponse],
+)
+def get_sold_items(
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Return a list of all sold listings in the system."""
+
+    return db.scalars(
+        select(Listing)
+        .where(Listing.status == "sold")
+        .order_by(Listing.updated_at.desc())
+    ).all()
+
+
 @router.delete(
     "/listings/{listing_id}",
     status_code=status.HTTP_204_NO_CONTENT,
@@ -172,14 +212,14 @@ def admin_remove_listing(
     """Allow an admin to remove any listing without deleting its record."""
 
     listing = db.get(Listing, listing_id)
-    if listing is None or listing.status == "removed":
+    if listing is None or listing.status == "Flagged":
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Listing not found.",
         )
 
     try:
-        listing.status = "removed"
+        listing.status = "Flagged"
         listing.updated_at = func.now()
         db.commit()
     except Exception:
@@ -187,7 +227,8 @@ def admin_remove_listing(
         raise
 
     return None
-    
+
+
 @router.post(
     "/add-college",
     response_model=CollegeResponse,

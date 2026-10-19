@@ -6,10 +6,14 @@ import BugReportIcon from '@mui/icons-material/BugReport';
 import SortIcon from '@mui/icons-material/Sort';
 import SettingsIcon from '@mui/icons-material/Settings';
 import DonutLargeIcon from '@mui/icons-material/DonutLarge';
+import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
+import FlagIcon from '@mui/icons-material/Flag';
 const navigation = [
   { to: '/admin', label: 'Overview', end: true, icon: <DashboardIcon /> },
   { to: '/admin/users', label: 'Users', icon: <PersonIcon /> },
-  { to: '/admin/listings', label: 'Listings', icon: <SortIcon /> },
+  { to: '/admin/listings', label: 'Active Listings', icon: <SortIcon /> },
+  { to: '/admin/sold-listings', label: 'Sold Listings', icon: <CurrencyRupeeIcon /> },
+  { to: '/admin/flagged-listings', label: 'Flagged Listings', icon: <FlagIcon /> },
   { to: '/admin/reports', label: 'Reports', icon: <BugReportIcon /> },
   { to: '/admin/colleges', label: 'Colleges', icon: <SchoolIcon /> },
   { to: '/admin/categories', label: 'Categories', icon: <DonutLargeIcon /> },

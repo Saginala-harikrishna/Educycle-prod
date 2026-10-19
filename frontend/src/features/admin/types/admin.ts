@@ -11,6 +11,7 @@ export type AdminDashboardStats = {
   number_of_colleges: number
   number_of_listings: number
   number_of_reports: number
+  sold_value: number | string
 }
 
 export type AdminUser = {

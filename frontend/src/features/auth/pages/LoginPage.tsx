@@ -9,6 +9,7 @@ import {
   TextInput,
 } from '@carbon/react'
 import { apiFetch } from '../../../lib/api'
+import { queryClient } from '../../../lib/queryClient'
 import Seo from '../../../components/common/Seo'
 import './AuthPages.css'
 
@@ -66,6 +67,7 @@ export default function LoginPage() {
         throw new Error('Login response did not contain user information.')
       }
 
+      queryClient.setQueryData(['currentUser'], result.user)
       navigate('/marketplace', { replace: true })
     } catch (err) {
       setError(
