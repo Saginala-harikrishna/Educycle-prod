@@ -10,3 +10,4 @@ from models.user_browse_college import UserBrowseCollege  # noqa: F401
 from models.report import Report  # noqa: F401
 from models.cart import Cart  # noqa: F401
 from models.cart_items import CartItem  # noqa: F401
+from models.support_ticket import SupportTicket  # noqa: F401

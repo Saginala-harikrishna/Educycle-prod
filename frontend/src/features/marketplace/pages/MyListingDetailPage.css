@@ -163,7 +163,10 @@
   margin-top: 24px;
 }
 
-.listing-management-actions button {
+.listing-management-actions button,
+.listing-management-actions a {
+  display: inline-flex;
+  align-items: center;
   min-height: 44px;
   padding: 0 20px;
   border: 1px solid transparent;
@@ -172,6 +175,7 @@
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
+  text-decoration: none;
   transition:
     background 160ms ease,
     border-color 160ms ease;
@@ -209,6 +213,17 @@
 
 .listing-delete-button:hover:not(:disabled) {
   background: #fff1f0;
+}
+
+.listing-contact-admin {
+  border-color: #3e6ae1 !important;
+  background: #3e6ae1;
+  color: #fff;
+}
+
+.listing-contact-admin:hover {
+  border-color: #3158c5 !important;
+  background: #3158c5;
 }
 
 .listing-management-summary {

@@ -14,7 +14,7 @@ export type MyListing = {
   price: number | string
   listing_type: 'sale' | 'free'
   item_condition: 'new' | 'like_new' | 'good' | 'fair'
-  status: 'draft' | 'active' | 'reserved' | 'sold' | 'removed'
+  status: 'draft' | 'active' | 'reserved' | 'sold' | 'removed' | 'Flagged'
   category_name: string | null
   college_name: string
   created_at: string
@@ -37,25 +37,20 @@ function formatCondition(condition: MyListing['item_condition']): string {
 }
 
 function formatStatus(status: MyListing['status']): string {
-  const labels: Record<MyListing['status'], string> = {
-    draft: 'Draft',
-    active: 'Active',
-    reserved: 'Reserved',
-    sold: 'Sold',
-    removed: 'Removed',
-  }
-
-  return labels[status]
+  return status.toLowerCase() === 'flagged'
+    ? 'Flagged'
+    : status.charAt(0).toUpperCase() + status.slice(1)
 }
 
 export default function MyListingCard({ listing }: MyListingCardProps) {
+  const normalizedStatus = listing.status.toLowerCase()
   const firstImage = [...listing.images].sort(
     (a, b) => a.sort_order - b.sort_order,
   )[0]
 
   return (
     <Link
-      className={`my-listing-card${listing.status === 'sold' ? ' is-sold' : ''}`}
+      className={`my-listing-card${listing.status === 'sold' ? ' is-sold' : ''}${normalizedStatus === 'flagged' ? ' is-flagged' : ''}`}
       to={`/my-listings/${listing.id}`}
       aria-label={`View listing: ${listing.title}`}
     >
@@ -72,7 +67,7 @@ export default function MyListingCard({ listing }: MyListingCardProps) {
           </div>
         )}
 
-        <span className={`my-listing-status status-${listing.status}`}>
+        <span className={`my-listing-status status-${normalizedStatus}`}>
           {formatStatus(listing.status)}
         </span>
       </div>

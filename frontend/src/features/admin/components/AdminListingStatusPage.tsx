@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import AdminConfirmDialog from './AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from './AdminDataTable'
 import AdminPageHeader from './AdminPageHeader'
 import AdminSearchBar from './AdminSearchBar'
@@ -37,6 +38,9 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
   const [listings, setListings] = useState<AdminListing[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [updatingListingId, setUpdatingListingId] = useState<string | null>(null)
+  const [selectedListing, setSelectedListing] = useState<AdminListing | null>(null)
   const [search, setSearch] = useState('')
 
   useEffect(() => {
@@ -55,6 +59,24 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
       .toLowerCase()
       .includes(search.toLowerCase().trim()),
   )
+
+  async function markAsActive() {
+    if (!selectedListing) return
+
+    const listing = selectedListing
+    setUpdatingListingId(listing.id)
+    setActionError('')
+    try {
+      await adminApi.unflagListing(listing.id)
+      setListings((current) => current.filter((item) => item.id !== listing.id))
+      setSelectedListing(null)
+    } catch (reason) {
+      setActionError(reason instanceof Error ? reason.message : 'Unable to mark listing as active.')
+      setSelectedListing(null)
+    } finally {
+      setUpdatingListingId(null)
+    }
+  }
 
   const columns: AdminTableColumn<AdminListing>[] = [
     {
@@ -85,10 +107,28 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
     },
   ]
 
+  if (status === 'flagged') {
+    columns.push({
+      key: 'action',
+      heading: 'Action',
+      render: (listing) => (
+        <button
+          className="admin-text-button"
+          type="button"
+          disabled={Boolean(updatingListingId)}
+          onClick={() => setSelectedListing(listing)}
+        >
+          Mark as active
+        </button>
+      ),
+    })
+  }
+
   return (
     <>
       <AdminPageHeader eyebrow={config.eyebrow} title={config.title} description={config.description} />
       {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {actionError && <p className="admin-inline-error" role="alert">{actionError}</p>}
       <section className="admin-panel">
         <div className="admin-panel-toolbar">
           <span>{loading
@@ -105,6 +145,15 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
           emptyMessage={config.emptyMessage}
         />
       </section>
+      <AdminConfirmDialog
+        open={Boolean(selectedListing)}
+        title="Are you sure?"
+        message={selectedListing ? `Mark “${selectedListing.title}” as active? It will be visible in the marketplace again.` : ''}
+        confirmLabel="Mark as active"
+        busy={Boolean(updatingListingId)}
+        onCancel={() => setSelectedListing(null)}
+        onConfirm={() => void markAsActive()}
+      />
     </>
   )
 }

@@ -1,6 +1,7 @@
 import { Search } from '@carbon/react'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
+import ReportGmailerrorredIcon from '@mui/icons-material/ReportGmailerrorred'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useCurrentUser } from '../hooks/useCurrentUserName'
@@ -10,11 +11,15 @@ import Skeleton from '../../../components/common/Skeleton'
 type MarketplaceHeaderProps = {
   search: string
   onSearchChange: (value: string) => void
+  searchLabel?: string
+  searchPlaceholder?: string
 }
 
 export default function MarketplaceHeader({
   search,
   onSearchChange,
+  searchLabel = 'Search marketplace',
+  searchPlaceholder = 'Search textbooks, electronics, lab equipment...',
 }: MarketplaceHeaderProps) {
   const navigate = useNavigate()
   const { userName, isLoading } = useCurrentUser()
@@ -30,8 +35,8 @@ export default function MarketplaceHeader({
         <Search
           closeButtonLabelText="Clear search input"
           id="marketplace-search"
-          labelText="Search marketplace"
-          placeholder="Search textbooks, electronics, lab equipment..."
+          labelText={searchLabel}
+          placeholder={searchPlaceholder}
           size="md"
           type="search"
           value={search}
@@ -45,6 +50,8 @@ export default function MarketplaceHeader({
           className={({ isActive }) =>
             `market-header-action my-listings-action${isActive ? ' is-active' : ''}`
           }
+          aria-label="My listings"
+          title="My listings"
         >
           <DescriptionOutlinedIcon />
           <span>My Listings</span>
@@ -64,6 +71,18 @@ export default function MarketplaceHeader({
             )}
           </span>
           <span className="cart-label">Cart</span>
+        </NavLink>
+
+        <NavLink
+          to="/support/tickets"
+          className={({ isActive }) =>
+            `market-header-action${isActive ? ' is-active' : ''}`
+          }
+          aria-label="Support tickets"
+          title="Support tickets"
+        >
+          <ReportGmailerrorredIcon />
+          <span>Support</span>
         </NavLink>
 
         <button

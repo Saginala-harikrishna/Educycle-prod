@@ -546,13 +546,17 @@
     grid-column: 2;
     grid-row: 1;
     justify-content: flex-end;
-    gap: 6px;
+    gap: 3px;
   }
 
   .market-header-action {
-    min-width: 48px;
-    min-height: 42px;
+    min-width: 44px;
+    min-height: 44px;
     gap: 2px;
+  }
+
+  .market-header-action > span:last-child {
+    display: none;
   }
 
   .market-header-action svg {
@@ -564,10 +568,12 @@
   }
 
   .market-profile-button {
-    max-width: 130px;
-    height: 38px;
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    height: 44px;
     gap: 5px;
-    padding: 0 8px;
+    padding: 0;
   }
 
   .market-profile-button svg {
@@ -575,8 +581,7 @@
   }
 
   .market-profile-name {
-    max-width: 78px;
-    font-size: 11px;
+    display: none;
   }
 
   .marketplace-layout {
@@ -604,6 +609,7 @@
 
   .market-mobile-filter-toggle {
     display: inline-flex;
+    min-height: 44px;
   }
 
   .market-sidebar {
@@ -641,5 +647,21 @@
   .market-product-location {
     align-items: flex-start;
     font-size: 11px;
+  }
+}
+
+@media (max-width: 380px) {
+  .marketplace-layout {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .market-product-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .market-product-image {
+    aspect-ratio: 1.6 / 1;
   }
 }

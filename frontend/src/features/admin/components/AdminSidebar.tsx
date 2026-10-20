@@ -8,6 +8,7 @@ import SettingsIcon from '@mui/icons-material/Settings';
 import DonutLargeIcon from '@mui/icons-material/DonutLarge';
 import CurrencyRupeeIcon from '@mui/icons-material/CurrencyRupee';
 import FlagIcon from '@mui/icons-material/Flag';
+import ReportGmailerrorredIcon from '@mui/icons-material/ReportGmailerrorred';
 const navigation = [
   { to: '/admin', label: 'Overview', end: true, icon: <DashboardIcon /> },
   { to: '/admin/users', label: 'Users', icon: <PersonIcon /> },
@@ -15,6 +16,7 @@ const navigation = [
   { to: '/admin/sold-listings', label: 'Sold Listings', icon: <CurrencyRupeeIcon /> },
   { to: '/admin/flagged-listings', label: 'Flagged Listings', icon: <FlagIcon /> },
   { to: '/admin/reports', label: 'Reports', icon: <BugReportIcon /> },
+  { to: '/admin/support/tickets', label: 'Support tickets', icon: <ReportGmailerrorredIcon /> },
   { to: '/admin/colleges', label: 'Colleges', icon: <SchoolIcon /> },
   { to: '/admin/categories', label: 'Categories', icon: <DonutLargeIcon /> },
   { to: '/admin/settings', label: 'Settings', icon: <SettingsIcon /> },

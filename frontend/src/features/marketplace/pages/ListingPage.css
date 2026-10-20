@@ -183,6 +183,25 @@
   color: #555;
 }
 
+.my-listing-card.is-flagged {
+  border-color: #e4d9d7;
+  background: #f8f6f6;
+}
+
+.my-listing-card.is-flagged .my-listing-image img {
+  filter: grayscale(0.8);
+  opacity: 0.58;
+}
+
+.my-listing-card.is-flagged .my-listing-details h3,
+.my-listing-card.is-flagged .my-listing-category,
+.my-listing-card.is-flagged .my-listing-condition,
+.my-listing-card.is-flagged .my-listing-location,
+.my-listing-card.is-flagged .my-listing-card-footer strong,
+.my-listing-card.is-flagged .my-listing-card-footer span {
+  color: #85817f;
+}
+
 .my-listing-image {
   position: relative;
   height: 220px;
@@ -231,6 +250,12 @@
 
 .my-listing-status.status-reserved {
   color: #946200;
+}
+
+.my-listing-status.status-flagged {
+  border: 1px solid #dec9c5;
+  background: #fff5f3;
+  color: #98483f;
 }
 
 .my-listing-details {

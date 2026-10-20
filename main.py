@@ -11,6 +11,7 @@ from routers.listings import router as listings_router
 from routers.pages import router as pages_router
 from routers.categories import router as categories_router
 from routers.carts import router as carts_router
+from routers.support_tickets import router as support_tickets_router
 app = FastAPI(title="EduCycle API")
 
 # Allow the Vercel frontend (and local dev) to call this API with cookies.
@@ -43,3 +44,4 @@ app.include_router(listings_router)
 app.include_router(pages_router)
 app.include_router(categories_router)
 app.include_router(carts_router)
+app.include_router(support_tickets_router)

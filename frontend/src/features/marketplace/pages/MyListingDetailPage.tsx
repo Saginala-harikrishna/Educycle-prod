@@ -284,6 +284,8 @@ export default function MyListingDetailPage() {
   }
 
   const price = Number(listing.price)
+  const isFlagged = listing.status.toLowerCase() === 'flagged'
+  const contactAdminHref = `mailto:admin@educycle.tech?subject=${encodeURIComponent(`Flagged listing: ${listing.title}`)}&body=${encodeURIComponent(`Hello EduCycle Admin,\n\nI am contacting you about my flagged listing.\n\nListing: ${listing.title}\nListing ID: ${listing.id}\n\n`)}`
 
   return (
     <main className="product-detail-page my-listing-detail-page">
@@ -479,6 +481,12 @@ export default function MyListingDetailPage() {
         )}
 
         <div className="listing-management-actions">
+          {isFlagged && (
+            <a className="listing-contact-admin" href={contactAdminHref}>
+              Contact admin
+            </a>
+          )}
+
           {!isEditing && (
             <button
               type="button"

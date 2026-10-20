@@ -136,6 +136,8 @@
 
   .navbar-menu-toggle {
     display: block;
+    min-width: 44px;
+    min-height: 44px;
   }
 
   .navbar-links {
@@ -146,6 +148,8 @@
     display: none;
     align-items: stretch;
     flex-direction: column;
+    max-height: calc(100svh - 62px);
+    overflow-y: auto;
     gap: 0;
     padding: 12px 20px 20px;
     background: var(--color-white);
@@ -158,6 +162,9 @@
 
   .navbar-link,
   .navbar-account-link {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
     padding: 13px 4px;
   }
 

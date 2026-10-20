@@ -15,11 +15,15 @@ import AdminListingsPage from './features/admin/pages/AdminListingsPage'
 import AdminSoldListingsPage from './features/admin/pages/AdminSoldListingsPage'
 import AdminFlaggedListingsPage from './features/admin/pages/AdminFlaggedListingsPage'
 import AdminReportsPage from './features/admin/pages/AdminReportsPage'
+import AdminReportDetailPage from './features/admin/pages/AdminReportDetailPage'
 import AdminCollegesPage from './features/admin/pages/AdminCollegesPage'
 import AdminCategoriesPage from './features/admin/pages/AdminCategoriesPage'
 import AdminSettingsPage from './features/admin/pages/AdminSettingsPage'
 import UserPage from './features/auth/pages/UserPage'
 import CartPage from './features/cart/pages/CartPage'
+import SupportTicketsPage from './features/support/pages/SupportTicketsPage'
+import SupportTicketDetailPage from './features/support/pages/SupportTicketDetailPage'
+import AdminSupportTicketsPage from './features/admin/pages/AdminSupportTicketsPage'
 import ProtectedRoute from './components/common/ProtectedRoute'
 
 function App() {
@@ -81,6 +85,22 @@ function App() {
           }
         />
         <Route
+          path="/support/tickets"
+          element={
+            <ProtectedRoute>
+              <SupportTicketsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/support/tickets/:ticketId"
+          element={
+            <ProtectedRoute>
+              <SupportTicketDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/profile"
           element={
             <ProtectedRoute>
@@ -98,6 +118,8 @@ function App() {
           <Route path="sold-listings" element={<AdminSoldListingsPage />} />
           <Route path="flagged-listings" element={<AdminFlaggedListingsPage />} />
           <Route path="reports" element={<AdminReportsPage />} />
+          <Route path="reports/:ticketId" element={<AdminReportDetailPage />} />
+          <Route path="support/tickets" element={<AdminSupportTicketsPage />} />
           <Route path="colleges" element={<AdminCollegesPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />

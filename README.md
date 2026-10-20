@@ -33,7 +33,9 @@ npm ci
 npm run dev
 ```
 
-The frontend's Vite proxy currently forwards `/api` requests to the deployed EduCycle service. The proxy removes the `/api` prefix because the FastAPI routes are registered at the root. To use a local API instead, change the proxy target in `frontend/vite.config.ts` to `http://127.0.0.1:8000`.
+The frontend's Vite proxy forwards `/api` requests to the URL in `VITE_API_BASE_URL` and removes the `/api` prefix because the FastAPI routes are registered at the root. For local development, copy `frontend/.env.example` to `frontend/.env.local`; it points at the local API on port 8000. Change the value to the deployed API URL when you want your local frontend to use the deployed service. Keep the URL's origin only, without a trailing slash.
+
+For Vercel, add `VITE_API_BASE_URL` under **Project Settings > Environment Variables**, set it to `https://educycle-prod-df7lgwea6q-el.a.run.app`, select the Production and Preview environments you need, and redeploy. Vite embeds `VITE_` values into the browser bundle, so this URL is public configuration, not a secret; never put passwords, tokens, or private API keys in a frontend environment variable. A Vercel environment value takes precedence over values in `.env.production` during the build.
 
 ## Checks
 

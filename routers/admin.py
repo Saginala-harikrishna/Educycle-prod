@@ -1,5 +1,6 @@
 
 from uuid import UUID
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
@@ -12,7 +13,7 @@ from models.users import User
 from models.college import College
 from models.category import Category
 from models.listing import Listing
-from models.report import Report
+from models.support_ticket import SupportTicket
 from schemas.admin import (
     AdminDashboardResponse,
     AdminUserResponse,
@@ -23,6 +24,13 @@ from schemas.auth import UserProfile
 from schemas.colleges import CollegeResponse
 from schemas.categories import CategoryCreate, CategoryResponse
 from schemas.listings import ListingResponse
+from schemas.support_tickets import (
+    AdminSupportTicketResponse,
+    SupportTicketPriorityUpdate,
+    SupportTicketResponse,
+    SupportTicketStatusUpdate,
+    SupportTicketStudentResponse,
+)
 
 router = APIRouter(
     prefix="/admin",
@@ -56,11 +64,13 @@ def get_admin_dashboard(
     ) or 0
 
     total_listings = db.scalar(
-        select(func.count()).select_from(Listing)
+        select(func.count())
+        .select_from(Listing)
+        .where(Listing.status == "active")
     ) or 0
 
     total_reports = db.scalar(
-        select(func.count()).select_from(Report)
+        select(func.count()).select_from(SupportTicket)
     ) or 0
 
     sold_value = db.scalar(
@@ -84,6 +94,79 @@ def get_all_users(
     """Return a list of all users in the system."""
 
     return db.scalars(select(User).order_by(User.full_name, User.email)).all()
+
+
+@router.get("/reports", response_model=list[AdminSupportTicketResponse])
+def get_admin_reports(
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(
+        select(SupportTicket, User)
+        .join(User, User.id == SupportTicket.user_id)
+        .order_by(SupportTicket.created_at.desc())
+    ).all()
+    return [_admin_support_ticket_response(ticket, user) for ticket, user in rows]
+
+
+@router.get(
+    "/reports/{ticket_id}",
+    response_model=AdminSupportTicketResponse,
+)
+def get_admin_report_detail(
+    ticket_id: UUID,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    row = db.execute(
+        select(SupportTicket, User)
+        .join(User, User.id == SupportTicket.user_id)
+        .where(SupportTicket.id == ticket_id)
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Support request not found",
+        )
+    return _admin_support_ticket_response(*row)
+
+
+@router.patch(
+    "/reports/{ticket_id}/status",
+    response_model=AdminSupportTicketResponse,
+)
+def update_report_status(
+    ticket_id: UUID,
+    data: SupportTicketStatusUpdate,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    ticket = db.get(SupportTicket, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Support ticket not found",
+        )
+
+    ticket.status = data.status
+    if data.status in {"resolved", "closed"}:
+        ticket.resolution_summary = data.resolution_summary
+        ticket.resolved_by = current_admin.id
+        ticket.resolved_at = datetime.now(timezone.utc)
+    else:
+        ticket.resolution_summary = None
+        ticket.resolved_by = None
+        ticket.resolved_at = None
+
+    try:
+        db.commit()
+        db.refresh(ticket)
+    except Exception:
+        db.rollback()
+        raise
+
+    user = db.get(User, ticket.user_id)
+    return _admin_support_ticket_response(ticket, user)
 
 @router.patch("/users/{user_id}/status", response_model=AdminUserResponse)
 def update_user_status(
@@ -228,6 +311,33 @@ def admin_remove_listing(
 
     return None
 
+@router.patch(
+        "/listings/{listing_id}",
+        status_code=status.HTTP_204_NO_CONTENT,
+)
+def unflagging_listing(
+    listing_id: UUID,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Allow an admin to unflag a listing."""
+
+    listing = db.get(Listing, listing_id)
+    if listing is None or listing.status != "Flagged":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Listing not found or not flagged.",
+        )
+
+    try:
+        listing.status = "active"
+        listing.updated_at = func.now()
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return None
 
 @router.post(
     "/add-college",
@@ -349,4 +459,117 @@ def create_category(
         ) from exc
 
     return category
+
+
+def _admin_support_ticket_response(ticket: SupportTicket, user: User):
+    ticket_data = SupportTicketResponse.model_validate(ticket).model_dump()
+    ticket_data["student"] = SupportTicketStudentResponse.model_validate(
+        user
+    ).model_dump()
+    return AdminSupportTicketResponse.model_validate(ticket_data)
+
+
+@router.get(
+    "/support/tickets",
+    response_model=list[AdminSupportTicketResponse],
+)
+def get_all_support_tickets(
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    rows = db.execute(
+        select(SupportTicket, User)
+        .join(User, User.id == SupportTicket.user_id)
+        .order_by(SupportTicket.created_at.desc())
+    ).all()
+    return [_admin_support_ticket_response(ticket, user) for ticket, user in rows]
+
+
+@router.get(
+    "/support/tickets/{ticket_id}",
+    response_model=AdminSupportTicketResponse,
+)
+def get_support_ticket_for_admin(
+    ticket_id: UUID,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    row = db.execute(
+        select(SupportTicket, User)
+        .join(User, User.id == SupportTicket.user_id)
+        .where(SupportTicket.id == ticket_id)
+    ).one_or_none()
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Support ticket not found",
+        )
+    return _admin_support_ticket_response(*row)
+
+
+@router.patch(
+    "/support/tickets/{ticket_id}/status",
+    response_model=AdminSupportTicketResponse,
+)
+def update_support_ticket_status(
+    ticket_id: UUID,
+    data: SupportTicketStatusUpdate,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    ticket = db.get(SupportTicket, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Support ticket not found",
+        )
+
+    ticket.status = data.status
+    if data.status in {"resolved", "closed"}:
+        ticket.resolution_summary = data.resolution_summary
+        ticket.resolved_by = current_admin.id
+        ticket.resolved_at = datetime.now(timezone.utc)
+    else:
+        ticket.resolution_summary = None
+        ticket.resolved_by = None
+        ticket.resolved_at = None
+
+    try:
+        db.commit()
+        db.refresh(ticket)
+    except Exception:
+        db.rollback()
+        raise
+
+    user = db.get(User, ticket.user_id)
+    return _admin_support_ticket_response(ticket, user)
+
+
+@router.patch(
+    "/support/tickets/{ticket_id}/priority",
+    response_model=AdminSupportTicketResponse,
+)
+def update_support_ticket_priority(
+    ticket_id: UUID,
+    data: SupportTicketPriorityUpdate,
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    ticket = db.get(SupportTicket, ticket_id)
+    if ticket is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Support ticket not found",
+        )
+
+    ticket.priority = data.priority
+    try:
+        db.commit()
+        db.refresh(ticket)
+    except Exception:
+        db.rollback()
+        raise
+
+    user = db.get(User, ticket.user_id)
+    return _admin_support_ticket_response(ticket, user)
 

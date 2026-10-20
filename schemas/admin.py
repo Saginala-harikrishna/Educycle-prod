@@ -1,6 +1,7 @@
 from typing import Literal
 from uuid import UUID
 from decimal import Decimal
+from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,6 +26,26 @@ class AdminUserResponse(BaseModel):
 
 class UserStatusUpdate(BaseModel):
     status: Literal["active", "suspended", "deactivated"]
+
+
+class AdminReportResponse(BaseModel):
+    id: UUID
+    reporter_id: UUID
+    reporter_name: str
+    reporter_email: str
+    listing_id: UUID
+    listing_title: str
+    listing_status: str
+    listing_seller_name: str
+    reason: str
+    details: str | None
+    status: Literal["pending", "reviewing", "resolved", "dismissed"]
+    created_at: datetime
+    resolved_at: datetime | None
+
+
+class ReportStatusUpdate(BaseModel):
+    status: Literal["pending", "reviewing", "resolved", "dismissed"]
 
 
 class CollegeCreate(BaseModel):

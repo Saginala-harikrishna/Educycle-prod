@@ -14,6 +14,24 @@ export type AdminDashboardStats = {
   sold_value: number | string
 }
 
+export type AdminReportStatus = 'pending' | 'reviewing' | 'resolved' | 'dismissed'
+
+export type AdminReport = {
+  id: string
+  reporter_id: string
+  reporter_name: string
+  reporter_email: string
+  listing_id: string
+  listing_title: string
+  listing_status: string
+  listing_seller_name: string
+  reason: string
+  details: string | null
+  status: AdminReportStatus
+  created_at: string
+  resolved_at: string | null
+}
+
 export type AdminUser = {
   id: string
   full_name: string
