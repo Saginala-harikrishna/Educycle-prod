@@ -11,7 +11,8 @@ import type { AdminUser } from '../types/admin'
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<AdminUser | null>(null)
   const [saving, setSaving] = useState(false)
@@ -19,7 +20,7 @@ export default function AdminUsersPage() {
   useEffect(() => {
     let active = true
     adminApi.getUsers().then((data) => { if (active) setUsers(data) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load users.') })
+      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load users.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -31,13 +32,14 @@ export default function AdminUsersPage() {
   async function updateStatus() {
     if (!selected) return
     setSaving(true)
+    setActionError('')
     const nextStatus = selected.status === 'active' ? 'suspended' : 'active'
     try {
       const updated = await adminApi.updateUserStatus(selected.id, nextStatus)
       setUsers((current) => current.map((user) => user.id === updated.id ? updated : user))
       setSelected(null)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to update user.')
+      setActionError(reason instanceof Error ? reason.message : 'Unable to update user.')
     } finally {
       setSaving(false)
     }
@@ -47,19 +49,20 @@ export default function AdminUsersPage() {
     { key: 'user', heading: 'User', render: (user) => <div className="admin-user-cell"><strong>{user.full_name}</strong><span>{user.email}</span></div> },
     { key: 'role', heading: 'Role', render: (user) => <span className="admin-capitalize">{user.role}</span> },
     { key: 'status', heading: 'Status', render: (user) => <AdminStatusBadge status={user.status} /> },
-    { key: 'action', heading: 'Access', render: (user) => user.role === 'admin' ? <span className="admin-muted">Protected</span> : <button className="admin-text-button" type="button" onClick={() => setSelected(user)}>{user.status === 'active' ? 'Suspend' : 'Activate'}</button> },
+    { key: 'action', heading: 'Access', render: (user) => user.role === 'admin' ? <span className="admin-muted">Protected</span> : <button className="admin-text-button" type="button" onClick={() => { setActionError(''); setSelected(user); }}>{user.status === 'active' ? 'Suspend' : 'Activate'}</button> },
   ]
 
   return (
     <>
       <AdminPageHeader eyebrow="PEOPLE" title="Users" description="Review member accounts and manage access to the marketplace." />
-      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {fetchError && <p className="admin-inline-error" role="alert">{fetchError}</p>}
+      {actionError && <p className="admin-inline-error" role="alert">{actionError}</p>}
       <section className="admin-panel">
         <div className="admin-panel-toolbar">
           <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${users.length} accounts`}</span>
           <AdminSearchBar value={search} onChange={setSearch} placeholder="Search name, email or role" />
         </div>
-        <AdminDataTable rows={filtered} columns={columns} getRowKey={(user) => user.id} loading={loading} error={error} emptyMessage="No users match this search." />
+        <AdminDataTable rows={filtered} columns={columns} getRowKey={(user) => user.id} loading={loading} error={fetchError} emptyMessage="No users match this search." />
       </section>
       <AdminConfirmDialog
         open={Boolean(selected)}

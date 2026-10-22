@@ -326,23 +326,26 @@ export default function MarketplacePage() {
         onSearchChange={setSearch}
       />
 
-      <div className="marketplace-layout">
-        <MarketplaceSidebar
-          mobileOpen={mobileFiltersOpen}
-          selectedCategories={selectedCategories}
-          priceFilters={priceFilters}
-          selectedConditions={selectedConditions}
-          minPrice={minPrice}
-          maxPrice={maxPrice}
-          locationFilter={locationFilter}
-          onSelectedCategoriesChange={setSelectedCategories}
-          onPriceFiltersChange={setPriceFilters}
-          onSelectedConditionsChange={setSelectedConditions}
-          onMinPriceChange={setMinPrice}
-          onMaxPriceChange={setMaxPrice}
-          onLocationFilterChange={setLocationFilter}
-          onClearFilters={clearFilters}
-        />
+      <div className={`marketplace-layout ${showingEmbeddedPage ? 'is-embedded-layout' : ''}`}>
+        {!showingEmbeddedPage && (
+          <MarketplaceSidebar
+            mobileOpen={mobileFiltersOpen}
+            selectedCategories={selectedCategories}
+            priceFilters={priceFilters}
+            selectedConditions={selectedConditions}
+            minPrice={minPrice}
+            maxPrice={maxPrice}
+            locationFilter={locationFilter}
+            onSelectedCategoriesChange={setSelectedCategories}
+            onPriceFiltersChange={setPriceFilters}
+            onSelectedConditionsChange={setSelectedConditions}
+            onMinPriceChange={setMinPrice}
+            onMaxPriceChange={setMaxPrice}
+            onLocationFilterChange={setLocationFilter}
+            onClearFilters={clearFilters}
+            onClose={() => setMobileFiltersOpen(false)}
+          />
+        )}
 
         {showingMyListings ? (
           <ListingPage embedded />

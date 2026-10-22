@@ -39,6 +39,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     queryKey: cartQueryKey,
     queryFn: () => requestCart<Cart>('/cart'),
     staleTime: 15_000,
+    retry: false,
+    refetchOnWindowFocus: false,
   })
 
   const addMutation = useMutation({

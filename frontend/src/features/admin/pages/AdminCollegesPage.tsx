@@ -10,7 +10,8 @@ import type { AdminCollege } from '../types/admin'
 export default function AdminCollegesPage() {
   const [colleges, setColleges] = useState<AdminCollege[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
@@ -23,7 +24,7 @@ export default function AdminCollegesPage() {
   useEffect(() => {
     let active = true
     adminApi.getColleges().then((data) => { if (active) setColleges(data) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load colleges.') })
+      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load colleges.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -31,13 +32,13 @@ export default function AdminCollegesPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
-    setError('')
+    setActionError('')
     try {
       const created = await adminApi.createCollege({ name: name.trim(), short_name: shortName.trim() || null, city: city.trim(), state: state.trim() })
       setColleges((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)))
       setName(''); setShortName(''); setCity(''); setState('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to create college.')
+      setActionError(reason instanceof Error ? reason.message : 'Unable to create college.')
     } finally {
       setSaving(false)
     }
@@ -46,13 +47,13 @@ export default function AdminCollegesPage() {
   async function handleDeleteCollege() {
     if (!selectedCollege) return
     setDeleting(true)
-    setError('')
+    setActionError('')
     try {
       await adminApi.deleteCollege(selectedCollege.id)
       setColleges((current) => current.filter((c) => c.id !== selectedCollege.id))
       setSelectedCollege(null)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to delete college.')
+      setActionError(reason instanceof Error ? reason.message : 'Unable to delete college.')
     } finally {
       setDeleting(false)
     }
@@ -71,7 +72,7 @@ export default function AdminCollegesPage() {
           className="admin-text-button is-danger"
           type="button"
           onClick={() => {
-            setError('')
+            setActionError('')
             setSelectedCollege(college)
           }}
         >
@@ -84,7 +85,8 @@ export default function AdminCollegesPage() {
   return (
     <>
       <AdminPageHeader eyebrow="CAMPUS DIRECTORY" title="Colleges" description="Browse registered campuses and add new communities." />
-      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {fetchError && <p className="admin-inline-error" role="alert">{fetchError}</p>}
+      {actionError && <p className="admin-inline-error" role="alert">{actionError}</p>}
       <section className="admin-panel admin-form-panel">
         <div className="admin-panel-heading"><div><h2>Add a college</h2><p>New colleges become available to marketplace members.</p></div></div>
         <form className="admin-create-form" onSubmit={handleSubmit}>
@@ -100,7 +102,7 @@ export default function AdminCollegesPage() {
           <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${colleges.length} colleges`}</span>
           <AdminSearchBar value={search} onChange={setSearch} placeholder="Search college or location" />
         </div>
-        <AdminDataTable rows={filtered} columns={columns} getRowKey={(college) => college.id} loading={loading} error={error} emptyMessage="No colleges match this search." />
+        <AdminDataTable rows={filtered} columns={columns} getRowKey={(college) => college.id} loading={loading} error={fetchError} emptyMessage="No colleges match this search." />
       </section>
 
       <AdminConfirmDialog

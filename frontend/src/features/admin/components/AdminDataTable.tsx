@@ -27,7 +27,12 @@ export default function AdminDataTable<Row>({
   if (error) return <div className="admin-table-message is-error" role="alert">{error}</div>
 
   return (
-    <div className="admin-table-scroll">
+    <div
+      className="admin-table-scroll"
+      role="region"
+      aria-label="Scrollable data table"
+      tabIndex={0}
+    >
       <table className="admin-data-table">
         <thead>
           <tr>{columns.map((column) => <th key={column.key}>{column.heading}</th>)}</tr>

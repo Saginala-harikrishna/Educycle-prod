@@ -1,35 +1,58 @@
 
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
-
-import HomePage from './features/home/pages/HomePage'
-import MarketplacePage from './features/marketplace/pages/MarketplacePage'
-import ProductDetailPage from './features/marketplace/pages/ProductDetailPage'
-import MyListingDetailPage from './features/marketplace/pages/MyListingDetailPage'
-import LoginPage from './features/auth/pages/LoginPage'
-import RegisterPage from './features/auth/pages/RegisterPage'
-import AdminLoginPage from './features/admin/pages/AdminLoginPage'
-import AdminDashboardPage from './features/admin/pages/AdminDashboardPage'
-import AdminLayout from './features/admin/layouts/AdminLayout'
-import AdminUsersPage from './features/admin/pages/AdminUsersPage'
-import AdminListingsPage from './features/admin/pages/AdminListingsPage'
-import AdminSoldListingsPage from './features/admin/pages/AdminSoldListingsPage'
-import AdminFlaggedListingsPage from './features/admin/pages/AdminFlaggedListingsPage'
-import AdminReportsPage from './features/admin/pages/AdminReportsPage'
-import AdminReportDetailPage from './features/admin/pages/AdminReportDetailPage'
-import AdminCollegesPage from './features/admin/pages/AdminCollegesPage'
-import AdminCategoriesPage from './features/admin/pages/AdminCategoriesPage'
-import AdminSettingsPage from './features/admin/pages/AdminSettingsPage'
-import UserPage from './features/auth/pages/UserPage'
-import CartPage from './features/cart/pages/CartPage'
-import SupportTicketsPage from './features/support/pages/SupportTicketsPage'
-import SupportTicketDetailPage from './features/support/pages/SupportTicketDetailPage'
-import AdminSupportTicketsPage from './features/admin/pages/AdminSupportTicketsPage'
 import ProtectedRoute from './components/common/ProtectedRoute'
+
+const HomePage = lazy(() => import('./features/home/pages/HomePage'))
+const MarketplacePage = lazy(() => import('./features/marketplace/pages/MarketplacePage'))
+const ProductDetailPage = lazy(() => import('./features/marketplace/pages/ProductDetailPage'))
+const MyListingDetailPage = lazy(() => import('./features/marketplace/pages/MyListingDetailPage'))
+const LoginPage = lazy(() => import('./features/auth/pages/LoginPage'))
+const RegisterPage = lazy(() => import('./features/auth/pages/RegisterPage'))
+const AdminLoginPage = lazy(() => import('./features/admin/pages/AdminLoginPage'))
+const AdminDashboardPage = lazy(() => import('./features/admin/pages/AdminDashboardPage'))
+const AdminLayout = lazy(() => import('./features/admin/layouts/AdminLayout'))
+const AdminUsersPage = lazy(() => import('./features/admin/pages/AdminUsersPage'))
+const AdminListingsPage = lazy(() => import('./features/admin/pages/AdminListingsPage'))
+const AdminSoldListingsPage = lazy(() => import('./features/admin/pages/AdminSoldListingsPage'))
+const AdminFlaggedListingsPage = lazy(() => import('./features/admin/pages/AdminFlaggedListingsPage'))
+const AdminReportsPage = lazy(() => import('./features/admin/pages/AdminReportsPage'))
+const AdminReportDetailPage = lazy(() => import('./features/admin/pages/AdminReportDetailPage'))
+const AdminCollegesPage = lazy(() => import('./features/admin/pages/AdminCollegesPage'))
+const AdminCategoriesPage = lazy(() => import('./features/admin/pages/AdminCategoriesPage'))
+const AdminSettingsPage = lazy(() => import('./features/admin/pages/AdminSettingsPage'))
+const UserPage = lazy(() => import('./features/auth/pages/UserPage'))
+const CartPage = lazy(() => import('./features/cart/pages/CartPage'))
+const SupportTicketsPage = lazy(() => import('./features/support/pages/SupportTicketsPage'))
+const SupportTicketDetailPage = lazy(() => import('./features/support/pages/SupportTicketDetailPage'))
+const AdminSupportTicketsPage = lazy(() => import('./features/admin/pages/AdminSupportTicketsPage'))
+
+function PageLoader() {
+  return (
+    <div
+      style={{
+        minHeight: '60vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 16,
+        padding: 32,
+      }}
+      role="status"
+      aria-live="polite"
+      aria-label="Loading page"
+    >
+      <div className="page-loader-spinner" />
+    </div>
+  )
+}
 
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
         {/* Public routes */}
         <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
@@ -127,7 +150,8 @@ function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </BrowserRouter>
+    </Suspense>
+  </BrowserRouter>
   )
 }
 

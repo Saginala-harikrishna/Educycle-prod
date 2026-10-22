@@ -19,6 +19,7 @@ type MarketplaceSidebarProps = {
   onMaxPriceChange: (value: string) => void
   onLocationFilterChange: (value: string) => void
   onClearFilters: () => void
+  onClose?: () => void
 }
 
 const categories = [
@@ -58,6 +59,7 @@ export default function MarketplaceSidebar({
   onMaxPriceChange,
   onLocationFilterChange,
   onClearFilters,
+  onClose,
 }: MarketplaceSidebarProps) {
   return (
     <aside
@@ -69,7 +71,21 @@ export default function MarketplaceSidebar({
     >
       <div className="market-filter-heading">
         <h2>Filters</h2>
-        <button type="button" onClick={onClearFilters}>Clear all</button>
+        <div className="market-filter-heading-actions">
+          <button type="button" className="market-filter-clear-btn" onClick={onClearFilters}>
+            Clear all
+          </button>
+          {onClose && (
+            <button
+              type="button"
+              className="market-filter-close-btn"
+              onClick={onClose}
+              aria-label="Apply and close filters"
+            >
+              Done
+            </button>
+          )}
+        </div>
       </div>
 
       <section className="market-filter-section">
@@ -171,6 +187,18 @@ export default function MarketplaceSidebar({
           <option>Online</option>
         </select>
       </section>
+
+      {onClose && (
+        <div className="market-filter-mobile-footer">
+          <button
+            type="button"
+            className="market-filter-apply-btn"
+            onClick={onClose}
+          >
+            Apply Filters
+          </button>
+        </div>
+      )}
     </aside>
   )
 }

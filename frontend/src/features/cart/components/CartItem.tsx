@@ -18,7 +18,14 @@ export default function CartItem({ item, removing, onRemove }: CartItemProps) {
   return (
     <article className={`cart-item${item.is_available ? '' : ' is-unavailable'}`}>
       <div className="cart-item-image">
-        {image ? <img src={image.image_url} alt={listing.title} /> : <span>No image</span>}
+        {image ? (
+          <img
+            src={image.image_url}
+            alt={listing.title}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : <span>No image</span>}
       </div>
 
       <div className="cart-item-content">

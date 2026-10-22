@@ -11,7 +11,8 @@ import type { AdminCategory } from '../types/admin'
 export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<AdminCategory[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
@@ -22,7 +23,7 @@ export default function AdminCategoriesPage() {
   useEffect(() => {
     let active = true
     adminApi.getCategories().then((data) => { if (active) setCategories(data) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load categories.') })
+      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load categories.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -35,13 +36,13 @@ export default function AdminCategoriesPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
-    setError('')
+    setActionError('')
     try {
       const created = await adminApi.createCategory({ name: name.trim(), slug: slug.trim() })
       setCategories((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)))
       setName(''); setSlug('')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to create category.')
+      setActionError(reason instanceof Error ? reason.message : 'Unable to create category.')
     } finally {
       setSaving(false)
     }
@@ -50,13 +51,13 @@ export default function AdminCategoriesPage() {
   async function handleDeleteCategory() {
     if (!selectedCategory) return
     setDeleting(true)
-    setError('')
+    setActionError('')
     try {
       await adminApi.deleteCategory(selectedCategory.id)
       setCategories((current) => current.filter((c) => c.id !== selectedCategory.id))
       setSelectedCategory(null)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to delete category.')
+      setActionError(reason instanceof Error ? reason.message : 'Unable to delete category.')
     } finally {
       setDeleting(false)
     }
@@ -76,7 +77,7 @@ export default function AdminCategoriesPage() {
           className="admin-text-button is-danger"
           type="button"
           onClick={() => {
-            setError('')
+            setActionError('')
             setSelectedCategory(category)
           }}
         >
@@ -89,7 +90,8 @@ export default function AdminCategoriesPage() {
   return (
     <>
       <AdminPageHeader eyebrow="CATALOGUE" title="Categories" description="Organize the types of items members can list." />
-      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {fetchError && <p className="admin-inline-error" role="alert">{fetchError}</p>}
+      {actionError && <p className="admin-inline-error" role="alert">{actionError}</p>}
       <section className="admin-panel admin-form-panel">
         <div className="admin-panel-heading"><div><h2>Add a category</h2><p>Use a short name and URL-friendly slug.</p></div></div>
         <form className="admin-create-form admin-category-form" onSubmit={handleSubmit}>
@@ -103,7 +105,7 @@ export default function AdminCategoriesPage() {
           <span>{loading ? <Skeleton variant="text" width={85} height={14} style={{ display: 'inline-block' }} /> : `${categories.length} categories`}</span>
           <AdminSearchBar value={search} onChange={setSearch} placeholder="Search categories" />
         </div>
-        <AdminDataTable rows={filtered} columns={columns} getRowKey={(category) => category.id} loading={loading} error={error} emptyMessage="No categories match this search." />
+        <AdminDataTable rows={filtered} columns={columns} getRowKey={(category) => category.id} loading={loading} error={fetchError} emptyMessage="No categories match this search." />
       </section>
 
       <AdminConfirmDialog

@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { listingKeys } from '../api/listingKeys'
@@ -42,21 +42,28 @@ export default function CreateListingPage({
     null,
     null,
   ])
+  const [imagePreviews, setImagePreviews] = useState<(string | null)[]>([
+    null,
+    null,
+    null,
+  ])
+  const previewsRef = useRef(imagePreviews)
+
+  useEffect(() => {
+    previewsRef.current = imagePreviews
+  }, [imagePreviews])
+
   const [imageError, setImageError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const imagePreviews = useMemo(() => {
-    return images.map((file) => (file ? URL.createObjectURL(file) : null))
-  }, [images])
-
   useEffect(() => {
     return () => {
-      imagePreviews.forEach((url: string | null) => {
+      previewsRef.current.forEach((url) => {
         if (url) URL.revokeObjectURL(url)
       })
     }
-  }, [imagePreviews])
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -104,6 +111,12 @@ export default function CreateListingPage({
     setImageError('')
 
     if (!file) {
+      setImagePreviews((previous) => {
+        const next = [...previous]
+        if (next[index]) URL.revokeObjectURL(next[index]!)
+        next[index] = null
+        return next
+      })
       setImages((previous) =>
         previous.map((image, i) => (i === index ? null : image)),
       )
@@ -122,6 +135,14 @@ export default function CreateListingPage({
       setImageError('Each image must be non-empty and no larger than 5 MB.')
       return
     }
+
+    const objectUrl = URL.createObjectURL(file)
+    setImagePreviews((previous) => {
+      const next = [...previous]
+      if (next[index]) URL.revokeObjectURL(next[index]!)
+      next[index] = objectUrl
+      return next
+    })
 
     setImages((previous) =>
       previous.map((image, i) => (i === index ? file : image)),

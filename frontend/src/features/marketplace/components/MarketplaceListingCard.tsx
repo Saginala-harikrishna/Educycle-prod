@@ -39,6 +39,7 @@ export default function MarketplaceListingCard({
             src={listing.image}
             alt={listing.title}
             loading="lazy"
+            decoding="async"
           />
         )}
 

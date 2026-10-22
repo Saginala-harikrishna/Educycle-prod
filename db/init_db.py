@@ -16,6 +16,19 @@ def create_tables() -> None:
                 "REFERENCES public.colleges(id) ON DELETE SET NULL"
             )
         )
+        connection.execute(
+            text(
+                "ALTER TABLE public.users "
+                "ADD COLUMN IF NOT EXISTS email_verified BOOLEAN "
+                "NOT NULL DEFAULT FALSE"
+            )
+        )
+        connection.execute(
+            text(
+                "ALTER TABLE public.users "
+                "ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ"
+            )
+        )
 
 
 if __name__ == "__main__":

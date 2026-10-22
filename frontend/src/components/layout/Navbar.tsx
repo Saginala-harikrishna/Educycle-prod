@@ -1,16 +1,27 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { NavLink, Link } from 'react-router-dom'
 import { useCurrentUser } from '../../features/marketplace/hooks/useCurrentUserName'
+import useCart from '../../features/cart/hooks/useCart'
 import Skeleton from '../common/Skeleton'
 import './Navbar.css'
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const { user, isLoading } = useCurrentUser()
+  const { count: cartCount } = useCart()
 
   function closeMenu() {
     setMenuOpen(false)
   }
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [menuOpen])
 
   return (
     <header className="site-header">
@@ -35,6 +46,14 @@ export default function Navbar() {
           <span />
         </button>
 
+        {menuOpen && (
+          <div
+            className="navbar-backdrop"
+            onClick={closeMenu}
+            aria-hidden="true"
+          />
+        )}
+
         <div className={`navbar-links ${menuOpen ? 'is-open' : ''}`}>
           <NavLink
             to="/"
@@ -57,18 +76,44 @@ export default function Navbar() {
             Marketplace
           </NavLink>
 
-          <Link
-            to="/marketplace"
-            className="navbar-link navbar-sell-link"
-            onClick={closeMenu}
-          >
-            Explore items
-          </Link>
+          {user && (
+            <>
+              <NavLink
+                to="/my-listings"
+                className={({ isActive }: { isActive: boolean }) =>
+                  `navbar-link ${isActive ? 'is-active' : ''}`
+                }
+                onClick={closeMenu}
+              >
+                My Listings
+              </NavLink>
+
+              <NavLink
+                to="/cart"
+                className={({ isActive }: { isActive: boolean }) =>
+                  `navbar-link navbar-cart-link ${isActive ? 'is-active' : ''}`
+                }
+                onClick={closeMenu}
+              >
+                <span>Cart</span>
+                {cartCount > 0 && <span className="navbar-badge">{cartCount}</span>}
+              </NavLink>
+
+              <NavLink
+                to="/support/tickets"
+                className={({ isActive }: { isActive: boolean }) =>
+                  `navbar-link ${isActive ? 'is-active' : ''}`
+                }
+                onClick={closeMenu}
+              >
+                Support
+              </NavLink>
+            </>
+          )}
 
           {isLoading ? (
             <div
-              className="navbar-user"
-              style={{ opacity: 0.85, pointerEvents: 'none', display: 'flex', alignItems: 'center', gap: 10 }}
+              className="navbar-user navbar-user-loading"
               aria-hidden="true"
             >
               <Skeleton variant="circular" width={28} height={28} />
@@ -78,16 +123,18 @@ export default function Navbar() {
               </div>
             </div>
           ) : user ? (
-            <div
+            <Link
+              to="/profile"
               className="navbar-user"
-              title={user.email}
-              aria-label={`Signed in as ${user.full_name}`}
+              title={`Signed in as ${user.email} - View Profile`}
+              aria-label={`Signed in as ${user.full_name}. View profile`}
+              onClick={closeMenu}
             >
               <span className="navbar-user-icon" aria-hidden="true">
                 <svg
                   viewBox="0 0 24 24"
-                  width="22"
-                  height="22"
+                  width="20"
+                  height="20"
                   fill="none"
                   xmlns="http://www.w3.org/2000/svg"
                 >
@@ -112,18 +159,20 @@ export default function Navbar() {
                   {user.full_name}
                 </span>
                 <span className="navbar-user-label">
-                  My account
+                  Profile &amp; Settings
                 </span>
               </span>
-            </div>
-          ) : (
-            <Link
-              to="/login"
-              className="navbar-account-link"
-              onClick={closeMenu}
-            >
-              Sign in
             </Link>
+          ) : (
+            <div className="navbar-auth-group">
+              <Link
+                to="/login"
+                className="navbar-account-link"
+                onClick={closeMenu}
+              >
+                Sign in
+              </Link>
+            </div>
           )}
         </div>
       </nav>

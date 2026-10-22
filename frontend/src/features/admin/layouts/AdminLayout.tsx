@@ -33,7 +33,7 @@ export default function AdminLayout() {
     return () => {
       active = false
     }
-  }, [location.pathname])
+  }, [])
 
   if (checking) return <AdminLayoutSkeleton />
   if (unauthorized || !profile) return <Navigate to="/admin/login" replace state={{ from: location }} />

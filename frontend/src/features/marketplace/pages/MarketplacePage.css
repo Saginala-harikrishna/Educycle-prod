@@ -162,6 +162,12 @@
   padding: 22px 22px 50px;
 }
 
+.marketplace-layout.is-embedded-layout {
+  display: block;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
 .market-sidebar {
   position: sticky;
   top: 96px;
@@ -184,11 +190,52 @@
   font-size: 19px;
 }
 
+.market-filter-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .market-filter-heading button {
   border: 0;
   background: transparent;
   color: #2874f0;
   font-size: 13px;
+  cursor: pointer;
+}
+
+.market-filter-close-btn {
+  display: none;
+  font-weight: 600;
+  padding: 5px 12px;
+  background: #2874f0 !important;
+  color: #fff !important;
+  border-radius: 4px;
+}
+
+.market-filter-mobile-footer {
+  display: none;
+  padding: 14px 18px;
+  border-top: 1px solid #e7edf5;
+  background: #f8fafc;
+}
+
+.market-filter-apply-btn {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 16px;
+  background: #2874f0;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.market-filter-apply-btn:hover {
+  opacity: 0.9;
 }
 
 .market-filter-section {
@@ -422,15 +469,19 @@
 
 .market-product-location {
   display: flex;
-  min-height: 2.5em;
+  min-height: 2.2em;
   align-items: center;
   gap: 4px;
   margin: 0;
   color: #475569;
   font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .market-product-location svg {
+  flex-shrink: 0;
   width: 17px;
   height: 17px;
 }
@@ -618,6 +669,14 @@
   }
 
   .market-sidebar.is-mobile-open {
+    display: block;
+  }
+
+  .market-filter-close-btn {
+    display: inline-block;
+  }
+
+  .market-filter-mobile-footer {
     display: block;
   }
 

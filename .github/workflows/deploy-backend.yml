@@ -75,4 +75,6 @@ jobs:
           --image="$IMAGE_URI"
           --platform=managed
           --region="$REGION"
+          --update-env-vars="SMTP_HOST=smtp.zoho.in,SMTP_PORT=587,SMTP_USERNAME=welcome@educycle.tech,EMAIL_FROM=welcome@educycle.tech,EDUCYCLE_FRONTEND_URL=https://www.educycle.tech,FRONTEND_URL=https://www.educycle.tech,COOKIE_SECURE=true"
+          --update-secrets="SMTP_PASSWORD=educycle-smtp-password:latest,EMAIL_OTP_SECRET=educycle-email-otp-secret:latest"
           --quiet

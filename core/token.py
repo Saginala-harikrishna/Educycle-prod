@@ -42,3 +42,21 @@ def create_access_token(
     )
 
     return token
+
+
+def create_email_verification_token(
+    email: str,
+    expires_delta: timedelta = timedelta(minutes=15),
+) -> str:
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": email.strip().lower(),
+        "iat": now,
+        "exp": now + expires_delta,
+        "type": "email_verification",
+    }
+    return jwt.encode(
+        payload,
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )

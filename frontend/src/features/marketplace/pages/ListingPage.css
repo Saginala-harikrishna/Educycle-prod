@@ -483,3 +483,11 @@
     padding: 10px;
   }
 }
+
+@media (max-width: 420px) {
+  .my-listings-grid,
+  .my-listings-page.is-embedded .my-listings-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+}

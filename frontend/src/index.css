@@ -28,6 +28,7 @@
 html {
   min-width: 0;
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -39,6 +40,7 @@ body {
   line-height: 1.5;
   color: var(--color-carbon);
   background: var(--color-white);
+  overflow-x: hidden;
 }
 
 button,
@@ -48,9 +50,19 @@ textarea {
   font: inherit;
 }
 
+/* Prevent iOS Safari automatic zoom-in on focused inputs with font-size < 16px */
+@media (max-width: 768px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 button,
 a {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 a {
@@ -92,6 +104,21 @@ h3 {
 
 #root {
   min-height: 100vh;
+}
+
+.page-loader-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #eef2f6;
+  border-top-color: var(--color-blue);
+  border-radius: 50%;
+  animation: page-spin 0.75s linear infinite;
+}
+
+@keyframes page-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 ::selection {
@@ -157,6 +184,14 @@ h3 {
 /* No animation */
 .skeleton-animation-none {
   animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-loader-spinner,
+  .skeleton-wave,
+  .skeleton-pulse {
+    animation: none;
+  }
 }
 
 /* Variants */

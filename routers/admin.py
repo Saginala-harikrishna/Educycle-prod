@@ -2,12 +2,13 @@
 from uuid import UUID
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from core.admin_dependencies import require_admin
+from core.reference_cache import invalidate_reference_cache
 from db.dependencies import get_db
 from models.users import User
 from models.college import College
@@ -55,56 +56,69 @@ def get_admin_dashboard(
 ):
     """Return summary statistics for the admin dashboard."""
 
-    total_users = db.scalar(
-        select(func.count()).select_from(User)
-    ) or 0
-
-    total_colleges = db.scalar(
-        select(func.count()).select_from(College)
-    ) or 0
-
-    total_listings = db.scalar(
+    total_users = select(func.count()).select_from(User).scalar_subquery()
+    total_colleges = select(func.count()).select_from(College).scalar_subquery()
+    total_listings = (
         select(func.count())
         .select_from(Listing)
         .where(Listing.status == "active")
-    ) or 0
-
-    total_reports = db.scalar(
-        select(func.count()).select_from(SupportTicket)
-    ) or 0
-
-    sold_value = db.scalar(
+        .scalar_subquery()
+    )
+    total_reports = select(func.count()).select_from(SupportTicket).scalar_subquery()
+    sold_value = (
         select(func.coalesce(func.sum(Listing.price), 0))
         .where(Listing.status == "sold")
-    ) or 0
+        .scalar_subquery()
+    )
+
+    totals = db.execute(
+        select(
+            total_users,
+            total_colleges,
+            total_listings,
+            total_reports,
+            sold_value,
+        )
+    ).one()
 
     return {
-        "number_of_users": total_users,
-        "number_of_colleges": total_colleges,
-        "number_of_listings": total_listings,
-        "number_of_reports": total_reports,
-        "sold_value": sold_value,
+        "number_of_users": totals[0],
+        "number_of_colleges": totals[1],
+        "number_of_listings": totals[2],
+        "number_of_reports": totals[3],
+        "sold_value": totals[4],
     }
 
 @router.get("/users", response_model=list[AdminUserResponse])
 def get_all_users(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_admin: UserProfile = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     """Return a list of all users in the system."""
 
-    return db.scalars(select(User).order_by(User.full_name, User.email)).all()
+    return db.scalars(
+        select(User)
+        .order_by(User.full_name, User.email, User.id)
+        .offset(offset)
+        .limit(limit)
+    ).all()
 
 
 @router.get("/reports", response_model=list[AdminSupportTicketResponse])
 def get_admin_reports(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_admin: UserProfile = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     rows = db.execute(
         select(SupportTicket, User)
         .join(User, User.id == SupportTicket.user_id)
-        .order_by(SupportTicket.created_at.desc())
+        .order_by(SupportTicket.created_at.desc(), SupportTicket.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
     return [_admin_support_ticket_response(ticket, user) for ticket, user in rows]
 
@@ -247,6 +261,7 @@ def delete_college(
             detail="Cannot delete this college because related records depend on it.",
         ) from exc
 
+    invalidate_reference_cache("colleges")
     return None
 
 
@@ -255,6 +270,8 @@ def delete_college(
     response_model=list[ListingResponse],
 )
 def get_flagged_items(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_admin: UserProfile = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -262,8 +279,16 @@ def get_flagged_items(
 
     return db.scalars(
         select(Listing)
+        .options(
+            selectinload(Listing.images),
+            selectinload(Listing.seller),
+            selectinload(Listing.college),
+            selectinload(Listing.category),
+        )
         .where(Listing.status == "Flagged")
-        .order_by(Listing.updated_at.desc())
+        .order_by(Listing.updated_at.desc(), Listing.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
 
 @router.get(
@@ -271,6 +296,8 @@ def get_flagged_items(
     response_model=list[ListingResponse],
 )
 def get_sold_items(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_admin: UserProfile = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
@@ -278,8 +305,16 @@ def get_sold_items(
 
     return db.scalars(
         select(Listing)
+        .options(
+            selectinload(Listing.images),
+            selectinload(Listing.seller),
+            selectinload(Listing.college),
+            selectinload(Listing.category),
+        )
         .where(Listing.status == "sold")
-        .order_by(Listing.updated_at.desc())
+        .order_by(Listing.updated_at.desc(), Listing.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
 
 
@@ -363,6 +398,7 @@ def add_college(
             detail="A college with this name, city, and state already exists",
         ) from exc
 
+    invalidate_reference_cache("colleges")
     return college
 
 
@@ -428,6 +464,7 @@ def delete_category(
             detail="Cannot delete this category because related records depend on it.",
         ) from exc
 
+    invalidate_reference_cache("categories")
     return None
 
 @router.post(
@@ -458,6 +495,7 @@ def create_category(
             detail="A category with this slug already exists.",
         ) from exc
 
+    invalidate_reference_cache("categories")
     return category
 
 
@@ -474,13 +512,17 @@ def _admin_support_ticket_response(ticket: SupportTicket, user: User):
     response_model=list[AdminSupportTicketResponse],
 )
 def get_all_support_tickets(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_admin: UserProfile = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
     rows = db.execute(
         select(SupportTicket, User)
         .join(User, User.id == SupportTicket.user_id)
-        .order_by(SupportTicket.created_at.desc())
+        .order_by(SupportTicket.created_at.desc(), SupportTicket.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
     return [_admin_support_ticket_response(ticket, user) for ticket, user in rows]
 

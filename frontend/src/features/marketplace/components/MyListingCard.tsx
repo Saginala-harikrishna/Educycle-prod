@@ -60,6 +60,7 @@ export default function MyListingCard({ listing }: MyListingCardProps) {
             src={firstImage.image_url}
             alt={listing.title}
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="my-listing-image-placeholder">

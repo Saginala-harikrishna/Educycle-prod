@@ -17,9 +17,12 @@
   display: flex;
   width: 248px;
   height: 100vh;
+  height: 100svh;
+  max-height: 100svh;
   flex: 0 0 248px;
   flex-direction: column;
   padding: 27px 16px 18px;
+  overflow-y: auto;
   border-right: 1px solid var(--admin-line);
   background: #fff;
 }
@@ -141,7 +144,7 @@
 .admin-search-field input { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--admin-ink); background: transparent; font-size: 12px; }
 .admin-search-field input::placeholder { color: #9aa49f; }
 .admin-search-field:focus-within { border-color: #398368; box-shadow: 0 0 0 2px rgb(57 131 104 / 12%); }
-.admin-table-scroll { width: 100%; overflow-x: auto; }
+.admin-table-scroll { width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
 .admin-data-table { width: 100%; border-collapse: collapse; text-align: left; }
 .admin-data-table th { padding: 15px 20px; background: #f8faf9; color: #79857f; font-size: 10px; font-weight: 700; letter-spacing: 0.45px; text-transform: uppercase; white-space: nowrap; }
 .admin-data-table td { padding: 17px 20px; border-top: 1px solid #edf1ee; color: #45534c; font-size: 12px; vertical-align: middle; }
@@ -209,7 +212,7 @@
   .admin-shell { display: block; }
   .admin-sidebar { position: static; width: 100%; height: auto; padding: 12px 14px 10px; border-right: 0; border-bottom: 1px solid var(--admin-line); }
   .admin-sidebar-brand { padding: 0 5px 10px; font-size: 19px; }
-  .admin-sidebar-nav { display: flex; gap: 3px; overflow-x: auto; }
+  .admin-sidebar-nav { display: flex; gap: 3px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
   .admin-nav-link { min-height: 40px; flex: 0 0 auto; gap: 8px; padding: 0 11px; font-size: 11px; }
   .admin-nav-link > span { width: 15px; font-size: 14px; }
   .admin-sidebar-return { display: none; }
@@ -228,6 +231,11 @@
   .admin-search-field { width: 100%; }
   .admin-create-form,.admin-category-form { grid-template-columns: 1fr; }
   .admin-profile-list > div { grid-template-columns: 100px minmax(0, 1fr); }
+  .admin-data-table { min-width: 680px; }
+}
+
+@media (max-width: 500px) {
+  .admin-stats-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

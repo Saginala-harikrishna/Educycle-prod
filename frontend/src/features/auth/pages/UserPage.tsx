@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined'
@@ -23,6 +24,7 @@ type UserProfile = {
 
 export default function UserPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const [user, setUser] = useState<UserProfile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -116,6 +118,8 @@ export default function UserPage() {
         throw new Error('Logout failed. Please try again.')
       }
 
+      queryClient.setQueryData(['currentUser'], null)
+      queryClient.clear()
       setUser(null)
       navigate('/login', { replace: true })
     } catch (err) {

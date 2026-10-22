@@ -11,7 +11,8 @@ import type { AdminListing } from '../types/admin'
 export default function AdminListingsPage() {
   const [listings, setListings] = useState<AdminListing[]>([])
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const [fetchError, setFetchError] = useState('')
+  const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [selectedListing, setSelectedListing] = useState<AdminListing | null>(null)
   const [removing, setRemoving] = useState(false)
@@ -19,7 +20,7 @@ export default function AdminListingsPage() {
   useEffect(() => {
     let active = true
     adminApi.getListings().then((data) => { if (active) setListings(data) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load listings.') })
+      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load listings.') })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
@@ -27,13 +28,13 @@ export default function AdminListingsPage() {
   async function handleRemoveListing() {
     if (!selectedListing) return
     setRemoving(true)
-    setError('')
+    setActionError('')
     try {
       await adminApi.removeListing(selectedListing.id)
       setListings((current) => current.filter((listing) => listing.id !== selectedListing.id))
       setSelectedListing(null)
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to Flag listing.')
+      setActionError(reason instanceof Error ? reason.message : 'Unable to Flag listing.')
     } finally {
       setRemoving(false)
     }
@@ -56,7 +57,7 @@ export default function AdminListingsPage() {
           className="admin-text-button is-danger"
           type="button"
           onClick={() => {
-            setError('')
+            setActionError('')
             setSelectedListing(listing)
           }}
         >
@@ -69,13 +70,14 @@ export default function AdminListingsPage() {
   return (
     <>
       <AdminPageHeader eyebrow="MARKETPLACE" title="Listings" description="Browse items currently available across campus communities." />
-      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {fetchError && <p className="admin-inline-error" role="alert">{fetchError}</p>}
+      {actionError && <p className="admin-inline-error" role="alert">{actionError}</p>}
       <section className="admin-panel">
         <div className="admin-panel-toolbar">
           <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${listings.length} listings`}</span>
           <AdminSearchBar value={search} onChange={setSearch} placeholder="Search item, seller or campus" />
         </div>
-        <AdminDataTable rows={filtered} columns={columns} getRowKey={(listing) => listing.id} loading={loading} error={error} emptyMessage="No listings match this search." />
+        <AdminDataTable rows={filtered} columns={columns} getRowKey={(listing) => listing.id} loading={loading} error={fetchError} emptyMessage="No listings match this search." />
       </section>
       <AdminConfirmDialog
         open={Boolean(selectedListing)}

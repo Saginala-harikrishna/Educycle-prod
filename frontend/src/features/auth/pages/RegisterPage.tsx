@@ -1,6 +1,6 @@
-
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   Button,
   Checkbox,
@@ -11,6 +11,9 @@ import {
 import { apiFetch } from '../../../lib/api'
 import Seo from '../../../components/common/Seo'
 import Skeleton from '../../../components/common/Skeleton'
+import VerifiedIcon from '@mui/icons-material/Verified'
+import AuthLayout from './AuthLayout'
+import { getErrorMessage, readResponse } from './authUtils'
 import './AuthPages.css'
 
 type College = {
@@ -21,106 +24,202 @@ type College = {
   state: string
 }
 
-type RegisterResponse = {
-  id: string
-  full_name: string
-  email: string
-  role: string
-  status: string
-}
-
-function getErrorMessage(data: unknown): string {
-  if (
-    typeof data === 'object' &&
-    data !== null &&
-    'detail' in data
-  ) {
-    const detail = data.detail
-
-    if (typeof detail === 'string') {
-      return detail
-    }
-
-    if (Array.isArray(detail)) {
-      return detail
-        .map((item) =>
-          typeof item === 'object' &&
-          item !== null &&
-          'msg' in item
-            ? String(item.msg)
-            : String(item),
-        )
-        .join('. ')
-    }
-  }
-
-  return 'Registration failed. Please try again.'
+type OTPVerificationResponse = {
+  message: string
+  email_verification_token: string
+  expires_in_seconds?: number
 }
 
 export default function RegisterPage() {
+  const navigate = useNavigate()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [telegramUsername, setTelegramUsername] = useState('')
-  const [telegramUserId, setTelegramUserId] = useState('')
+  const [phoneError, setPhoneError] = useState('')
+  const [telegramUsernameError, setTelegramUsernameError] = useState('')
 
-  const [colleges, setColleges] = useState<College[]>([])
   const [collegeId, setCollegeId] = useState('')
-  const [collegesLoading, setCollegesLoading] = useState(true)
-  const [collegeError, setCollegeError] = useState('')
+
+  const {
+    data: colleges = [],
+    isLoading: collegesLoading,
+    error: collegesQueryError,
+    refetch: refetchColleges,
+  } = useQuery<College[]>({
+    queryKey: ['colleges'],
+    queryFn: async ({ signal }) => {
+      const response = await apiFetch('/colleges/', { signal })
+      if (!response.ok) {
+        throw new Error(`Unable to load colleges (${response.status}).`)
+      }
+      return response.json()
+    },
+  })
+
+  const collegeError = collegesQueryError instanceof Error
+    ? collegesQueryError.message
+    : collegesQueryError
+      ? 'Unable to load colleges.'
+      : ''
 
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [acceptedTerms, setAcceptedTerms] = useState(false)
 
+  const [otp, setOtp] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpSending, setOtpSending] = useState(false)
+  const [otpVerifying, setOtpVerifying] = useState(false)
+  const [otpCooldown, setOtpCooldown] = useState(0)
+  const [emailVerificationToken, setEmailVerificationToken] = useState('')
+  const [otpMessage, setOtpMessage] = useState('')
+
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
+  const emailVerified = Boolean(emailVerificationToken)
+
   useEffect(() => {
-    const controller = new AbortController()
+    if (otpCooldown <= 0) return
 
-    async function fetchColleges() {
-      try {
-        setCollegesLoading(true)
-        setCollegeError('')
+    const intervalId = window.setInterval(() => {
+      setOtpCooldown((current) => Math.max(0, current - 1))
+    }, 1000)
 
-        const response = await apiFetch('/colleges/', {
-          signal: controller.signal,
-        })
+    return () => window.clearInterval(intervalId)
+  }, [otpCooldown])
 
-        if (!response.ok) {
-          throw new Error(`Unable to load colleges (${response.status}).`)
-        }
+  function handleEmailChange(value: string) {
+    setEmail(value)
+    setEmailVerificationToken('')
+    setOtp('')
+    setOtpSent(false)
+    setOtpCooldown(0)
+    setOtpMessage('')
+    setError('')
+  }
 
-        const data: College[] = await response.json()
-        setColleges(data)
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') {
-          return
-        }
+  async function handleSendOTP() {
+    const normalizedEmail = email.trim().toLowerCase()
 
-        setCollegeError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to load colleges.',
-        )
-      } finally {
-        if (!controller.signal.aborted) {
-          setCollegesLoading(false)
-        }
-      }
+    setError('')
+    setOtpMessage('')
+
+    if (!normalizedEmail) {
+      setError('Enter your email address first.')
+      return
     }
 
-    void fetchColleges()
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError('Enter a valid email address.')
+      return
+    }
 
-    return () => controller.abort()
-  }, [])
+    if (otpCooldown > 0) return
+
+    setOtpSending(true)
+
+    try {
+      const response = await apiFetch('/auth/register/send-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ email: normalizedEmail }),
+      })
+
+      const data = await readResponse(response)
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data))
+      }
+
+      setEmail(normalizedEmail)
+      setOtpSent(true)
+      setOtp('')
+      setOtpCooldown(60)
+      setOtpMessage('Verification code sent. Check your email inbox.')
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to send the verification code.',
+      )
+    } finally {
+      setOtpSending(false)
+    }
+  }
+
+  async function handleVerifyOTP() {
+    const normalizedEmail = email.trim().toLowerCase()
+
+    setError('')
+    setOtpMessage('')
+
+    if (!/^\d{6}$/.test(otp)) {
+      setError('Enter the six-digit verification code.')
+      return
+    }
+
+    setOtpVerifying(true)
+
+    try {
+      const response = await apiFetch('/auth/register/verify-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({
+          email: normalizedEmail,
+          otp,
+        }),
+      })
+
+      const data = await readResponse(response)
+
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data))
+      }
+
+      const result = data as OTPVerificationResponse
+
+      if (
+        typeof result.email_verification_token !== 'string' ||
+        !result.email_verification_token
+      ) {
+        throw new Error(
+          'Verification token missing from response. Please retry.',
+        )
+      }
+
+      setEmailVerificationToken(result.email_verification_token)
+      setOtp('')
+      setOtpMessage('Email verified.')
+      setError('')
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to verify code. Please try again.',
+      )
+    } finally {
+      setOtpVerifying(false)
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setError('')
-    setSuccess('')
+    setPhoneError('')
+    setTelegramUsernameError('')
+
+    if (!emailVerificationToken) {
+      setError('Please verify your email address before registering.')
+      return
+    }
 
     if (password.length < 8) {
       setError('Your password must contain at least 8 characters.')
@@ -128,7 +227,7 @@ export default function RegisterPage() {
     }
 
     if (password !== confirmPassword) {
-      setError('Your passwords do not match.')
+      setError('Passwords do not match.')
       return
     }
 
@@ -142,16 +241,32 @@ export default function RegisterPage() {
       return
     }
 
+    const normalizedPhone = phone.replace(/[\s()-]/g, '')
+    if (!/^\+?\d{7,15}$/.test(normalizedPhone)) {
+      setPhoneError('Enter a valid phone number with 7 to 15 digits.')
+      return
+    }
+    setPhoneError('')
+
+    const normalizedTelegramUsername = telegramUsername.trim().replace(/^@/, '')
+    if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(normalizedTelegramUsername)) {
+      setTelegramUsernameError(
+        'Enter a 5–32 character Telegram username starting with a letter.',
+      )
+      return
+    }
+    setTelegramUsernameError('')
+
     setSubmitting(true)
 
     const payload = {
       full_name: name.trim(),
-      email: email.trim(),
+      email: email.trim().toLowerCase(),
+      email_verification_token: emailVerificationToken,
       password,
       college_id: collegeId,
-      phone: phone.trim() || null,
-      telegram_username: telegramUsername.trim().replace(/^@/, '') || null,
-      telegram_user_id: telegramUserId.trim() || null,
+      phone: normalizedPhone,
+      telegram_username: normalizedTelegramUsername,
     }
 
     try {
@@ -164,27 +279,16 @@ export default function RegisterPage() {
         body: JSON.stringify(payload),
       })
 
-      const data: unknown = await response.json().catch(() => null)
+      const data = await readResponse(response)
 
       if (!response.ok) {
         throw new Error(getErrorMessage(data))
       }
 
-      const user = data as RegisterResponse
-
-      setSuccess(
-        `Account created successfully${user.full_name ? ` for ${user.full_name}` : ''}. You can now sign in.`,
-      )
-
-      setName('')
-      setEmail('')
-      setPhone('')
-      setTelegramUsername('')
-      setTelegramUserId('')
-      setCollegeId('')
-      setPassword('')
-      setConfirmPassword('')
-      setAcceptedTerms(false)
+      navigate('/login', {
+        replace: true,
+        state: { registered: true, email: payload.email },
+      })
     } catch (err) {
       setError(
         err instanceof Error
@@ -197,103 +301,165 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="auth-page">
+    <>
       <Seo
         title="Create Account | EduCycle Campus Marketplace"
         description="Join EduCycle to connect with students at your college. Buy, sell, and reuse academic textbooks, equipment, and study materials."
         canonical="/register"
       />
-      <header className="auth-header">
-        <Link to="/" className="auth-brand">
-          EduCycle<span>.</span>
-        </Link>
 
-        <Link to="/" className="auth-back-link">
-          Back to home
-        </Link>
-      </header>
-
-      <section
-        className="auth-content register-content"
-        aria-labelledby="register-title"
+      <AuthLayout
+        titleId="register-title"
+        title="Create account"
+        description="Buy, sell and reuse academic essentials within your campus community."
+        wide
       >
-        <p className="auth-eyebrow">JOIN EDUCYCLE</p>
 
-        <h1 id="register-title">Create your account</h1>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          {/* Full Name */}
+          <div className="auth-field">
+            <TextInput
+              id="register-name"
+              name="full_name"
+              labelText="Full Name"
+              placeholder="Enter your full name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.currentTarget.value)}
+              required
+            />
+          </div>
 
-        <p className="auth-description">
-          Buy, sell and reuse academic essentials within your campus community.
-        </p>
+          {/* Email Row with Beside Action Button */}
+          <div className="auth-field">
+            <div className="register-inline-row">
+              <div className="register-input-flex">
+                <TextInput
+                  id="register-email"
+                  name="email"
+                  type="email"
+                  labelText="Email"
+                  placeholder="name@university.edu"
+                  autoComplete="email"
+                  value={email}
+                  readOnly={emailVerified}
+                  onChange={(e) => handleEmailChange(e.currentTarget.value)}
+                  required
+                />
+              </div>
 
-        <form className="auth-form" onSubmit={handleSubmit}>
-          <TextInput
-            id="register-name"
-            name="full_name"
-            labelText="Full name"
-            placeholder="Enter your full name"
-            autoComplete="name"
-            value={name}
-            onChange={(event) => setName(event.currentTarget.value)}
-            required
-          />
+              <div className="register-action-col">
+                {emailVerified ? (
+                  <div className="auth-verified-badge" role="status">
+                    <VerifiedIcon></VerifiedIcon>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    kind="secondary"
+                    className="auth-action-btn"
+                    onClick={handleSendOTP}
+                    disabled={
+                      otpSending || otpVerifying || otpCooldown > 0 || !email
+                    }
+                  >
+                    {otpSending
+                      ? 'Sending...'
+                      : otpCooldown > 0
+                        ? `${otpCooldown}s`
+                        : otpSent
+                          ? 'Resend'
+                          : 'Send Code'}
+                  </Button>
+                )}
+              </div>
+            </div>
+          </div>
 
-          <TextInput
-            id="register-email"
-            name="email"
-            type="email"
-            labelText="Email address"
-            placeholder="you@example.com"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => setEmail(event.currentTarget.value)}
-            required
-          />
+          {/* OTP Verification Row with Beside Action Button */}
+          {otpSent && !emailVerified && (
+            <div className="auth-field auth-otp-field">
+              <div className="register-inline-row">
+                <div className="register-input-flex">
+                  <TextInput
+                    id="register-otp"
+                    name="otp"
+                    labelText="Verification Code"
+                    placeholder="6-digit code"
+                    value={otp}
+                    maxLength={6}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    onChange={(e) =>
+                      setOtp(
+                        e.currentTarget.value.replace(/\D/g, '').slice(0, 6),
+                      )
+                    }
+                  />
+                </div>
 
-          <TextInput
-            id="register-phone"
-            name="phone"
-            type="tel"
-            labelText="Phone number"
-            placeholder="Enter your phone number"
-            autoComplete="tel"
-            value={phone}
-            onChange={(event) => setPhone(event.currentTarget.value)}
-          />
+                <div className="register-action-col">
+                  <Button
+                    type="button"
+                    kind="secondary"
+                    className="auth-action-btn"
+                    onClick={handleVerifyOTP}
+                    disabled={otpVerifying || otpSending || otp.length !== 6}
+                  >
+                    {otpVerifying ? 'Verifying...' : 'Verify'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
 
-          <div className="register-college-field">
+          {otpMessage && (
+            <p
+              className={
+                emailVerified
+                  ? 'auth-status-msg auth-status-verified'
+                  : 'auth-status-msg'
+              }
+              role="status"
+            >
+              {otpMessage}
+            </p>
+          )}
+
+          {/* College Dropdown */}
+          <div className="auth-field register-college-field">
             {collegesLoading ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                <label className="cds--label" style={{ fontSize: 12 }}>College or university</label>
-                <Skeleton variant="rectangular" width="100%" height={40} borderRadius={0} />
+              <div className="auth-skeleton-field">
+                <label className="cds--label">College or University</label>
+                <Skeleton
+                  variant="rectangular"
+                  width="100%"
+                  height={40}
+                  borderRadius={4}
+                />
               </div>
             ) : (
               <ComboBox<College>
                 id="register-college"
-                titleText="College or university"
-                placeholder="Search by college name, code or city"
+                titleText="College or University"
+                placeholder="Search college name or city"
                 items={colleges}
-                itemToString={(college) =>
-                  college
-                    ? `${college.name} (${college.short_name})`
-                    : ''
-                }
+                itemToString={(c) => (c ? `${c.name} (${c.short_name})` : '')}
                 selectedItem={
-                  colleges.find((college) => college.id === collegeId) ?? null
+                  colleges.find((c) => c.id === collegeId) ?? null
                 }
                 onChange={({ selectedItem }) => {
                   setCollegeId(selectedItem?.id ?? '')
                 }}
                 shouldFilterItem={({ item, inputValue }) => {
                   const query = (inputValue ?? '').trim().toLowerCase()
-
                   if (!query) return true
-
                   return [
                     item.name,
                     item.short_name,
                     item.city,
                     item.state,
-                  ].some((value) => value.toLowerCase().includes(query))
+                  ].some((val) => val.toLowerCase().includes(query))
                 }}
                 disabled={Boolean(collegeError)}
               />
@@ -301,84 +467,94 @@ export default function RegisterPage() {
 
             {collegeError && (
               <div className="register-college-error">
-                <p className="auth-error" role="alert">
-                  {collegeError}
-                </p>
-                <Button
+                <span className="auth-error-inline">{collegeError}</span>
+                <button
                   type="button"
-                  kind="ghost"
-                  size="sm"
-                  onClick={() => window.location.reload()}
+                  className="auth-sub-link"
+                  onClick={() => void refetchColleges()}
+                  disabled={collegesLoading}
                 >
-                  Reload page
-                </Button>
+                  {collegesLoading ? 'Retrying…' : 'Retry'}
+                </button>
               </div>
             )}
 
-            {!collegesLoading && !collegeError && colleges.length === 0 && (
-              <p className="register-field-hint">
-                No colleges are available yet.
-              </p>
-            )}
-
-            {collegeId && (
-              <p className="register-field-hint">
-                {colleges.find((college) => college.id === collegeId)?.city}
-                {', '}
-                {colleges.find((college) => college.id === collegeId)?.state}
+            {collegeId && !collegeError && (
+              <p className="auth-field-hint">
+                {colleges.find((c) => c.id === collegeId)?.city},{' '}
+                {colleges.find((c) => c.id === collegeId)?.state}
               </p>
             )}
           </div>
 
-          <TextInput
-            id="register-telegram-username"
-            name="telegram_username"
-            labelText="Telegram username"
-            placeholder="@yourusername"
-            value={telegramUsername}
-            onChange={(event) =>
-              setTelegramUsername(event.currentTarget.value)
-            }
-          />
+          {/* Required contact details */}
+          <div className="auth-row">
+            <div className="auth-field">
+              <TextInput
+                id="register-phone"
+                name="phone"
+                type="tel"
+                labelText="Phone number"
+                placeholder="e.g. +91 9876543210"
+                autoComplete="tel"
+                inputMode="tel"
+                value={phone}
+                required
+                invalid={Boolean(phoneError)}
+                invalidText={phoneError}
+                onChange={(e) => {
+                  setPhone(e.currentTarget.value)
+                  setPhoneError('')
+                }}
+              />
+            </div>
+            <div className="auth-field">
+              <TextInput
+                id="register-telegram-username"
+                name="telegram_username"
+                labelText="Telegram username"
+                placeholder="@username"
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={telegramUsername}
+                required
+                invalid={Boolean(telegramUsernameError)}
+                invalidText={telegramUsernameError}
+                onChange={(e) => {
+                  setTelegramUsername(e.currentTarget.value)
+                  setTelegramUsernameError('')
+                }}
+              />
+            </div>
+          </div>
 
-          <TextInput
-            id="register-telegram-user-id"
-            name="telegram_user_id"
-            labelText="Telegram user ID"
-            placeholder="Enter your numeric Telegram ID"
-            value={telegramUserId}
-            onChange={(event) =>
-              setTelegramUserId(event.currentTarget.value)
-            }
-          />
+          {/* Passwords */}
+          <div className="auth-row">
+            <PasswordInput
+              id="register-password"
+              name="password"
+              labelText="Password"
+              placeholder="At least 8 characters"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.currentTarget.value)}
+              required
+            />
+            <PasswordInput
+              id="register-confirm-password"
+              name="confirmPassword"
+              labelText="Confirm Password"
+              placeholder="Re-enter your password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.currentTarget.value)}
+              required
+            />
+          </div>
 
-          <p className="register-field-hint">
-            Telegram details are optional. Your username is not the same as
-            your numeric Telegram user ID.
-          </p>
-
-          <PasswordInput
-            id="register-password"
-            name="password"
-            labelText="Create password"
-            placeholder="At least 8 characters"
-            autoComplete="new-password"
-            value={password}
-            onChange={(event) => setPassword(event.currentTarget.value)}
-            required
-          />
-
-          <PasswordInput
-            id="register-confirm-password"
-            name="confirmPassword"
-            labelText="Confirm password"
-            placeholder="Enter your password again"
-            autoComplete="new-password"
-            value={confirmPassword}
-            onChange={(event) => setConfirmPassword(event.currentTarget.value)}
-            required
-          />
-
+          {/* Terms & Conditions */}
           <div className="auth-terms">
             <Checkbox
               id="register-terms"
@@ -388,41 +564,35 @@ export default function RegisterPage() {
             />
           </div>
 
+          {/* Error Message */}
           {error && (
-            <p className="auth-error" role="alert">
+            <p className="auth-error-msg" role="alert">
               {error}
             </p>
           )}
 
-          {success && (
-            <div className="register-success" role="status">
-              <p>{success}</p>
-              <Link to="/login" className="auth-text-link">
-                Go to sign in
-              </Link>
-            </div>
-          )}
-
+          {/* Primary CTA Button */}
           <Button
             type="submit"
-            className="auth-submit-button"
-            disabled={submitting || collegesLoading || Boolean(collegeError)}
+            className="auth-primary-btn"
+            disabled={
+              submitting ||
+              collegesLoading ||
+              Boolean(collegeError) ||
+              !emailVerified
+            }
           >
-            {submitting ? 'Creating account...' : 'Create account'}
+            {submitting ? 'Creating account...' : 'Create Account'}
           </Button>
         </form>
 
         <p className="auth-switch">
           Already have an account?{' '}
           <Link to="/login" className="auth-text-link">
-            Sign in
+            Sign In
           </Link>
         </p>
-      </section>
-
-      <footer className="auth-footer">
-        © EduCycle · Academic essentials, reused.
-      </footer>
-    </main>
+      </AuthLayout>
+    </>
   )
 }

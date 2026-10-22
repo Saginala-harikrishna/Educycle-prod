@@ -1,16 +1,17 @@
 
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Button,
   Checkbox,
-  InlineNotification,
   PasswordInput,
   TextInput,
 } from '@carbon/react'
 import { apiFetch } from '../../../lib/api'
 import { queryClient } from '../../../lib/queryClient'
 import Seo from '../../../components/common/Seo'
+import AuthLayout from './AuthLayout'
+import { getErrorMessage, readResponse } from './authUtils'
 import './AuthPages.css'
 
 type LoginResponse = {
@@ -23,14 +24,22 @@ type LoginResponse = {
   }
 }
 
+type LocationState = {
+  registered?: boolean
+  email?: string
+} | null
+
 export default function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const fromRegister = (location.state as LocationState) ?? null
 
-  const [email, setEmail] = useState('')
+  const [email, setEmail] = useState(fromRegister?.email ?? '')
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showForgotHelp, setShowForgotHelp] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -45,25 +54,24 @@ export default function LoginPage() {
         },
         credentials: 'include',
         body: JSON.stringify({
-          email,
+          email: email.trim().toLowerCase(),
           password,
           remember_me: rememberMe,
         }),
       })
 
-      const data = await response.json()
+      const data = await readResponse(response)
 
       if (!response.ok) {
-        throw new Error(
-          typeof data.detail === 'string'
-            ? data.detail
-            : 'Unable to sign in. Please check your details and try again.',
-        )
+        throw new Error(getErrorMessage(
+          data,
+          'Unable to sign in. Please check your details and try again.',
+        ))
       }
 
-      const result = data as LoginResponse
+      const result = data as LoginResponse | null
 
-      if (!result.user) {
+      if (!result?.user) {
         throw new Error('Login response did not contain user information.')
       }
 
@@ -81,39 +89,29 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="auth-page">
+    <>
       <Seo
         title="Sign In | EduCycle Campus Marketplace"
         description="Sign in to your EduCycle account to buy, sell, or manage student textbooks and college essentials."
         canonical="/login"
       />
-      <header className="auth-header">
-        <Link to="/" className="auth-brand">
-          EduCycle<span>.</span>
-        </Link>
-
-        <Link to="/" className="auth-back-link">
-          Back to home
-        </Link>
-      </header>
-
-      <section className="auth-content" aria-labelledby="login-title">
-        <p className="auth-eyebrow">EDUCYCLE ACCOUNT</p>
-
-        <h1 id="login-title">Sign in</h1>
-
-        <p className="auth-description">
-          Sign in to manage your academic essentials.
-        </p>
+      <AuthLayout
+        titleId="login-title"
+        title="Sign in"
+        description="Sign in to manage your academic essentials."
+      >
+        {fromRegister?.registered && !error && (
+          <div className="auth-alert" role="status">
+            <span className="auth-alert-title">Account created</span>
+            Sign in with your new password to continue.
+          </div>
+        )}
 
         {error && (
-          <InlineNotification
-            kind="error"
-            title="Sign-in failed"
-            subtitle={error}
-            lowContrast
-            hideCloseButton
-          />
+          <div className="auth-alert auth-alert--error" role="alert">
+            <span className="auth-alert-title">Sign-in failed</span>
+            {error}
+          </div>
         )}
 
         <form className="auth-form" onSubmit={handleSubmit}>
@@ -124,6 +122,8 @@ export default function LoginPage() {
             labelText="Email address"
             placeholder="you@example.com"
             autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
             value={email}
             onChange={(event) => setEmail(event.currentTarget.value)}
             required
@@ -148,14 +148,32 @@ export default function LoginPage() {
               onChange={(_, data) => setRememberMe(data.checked)}
             />
 
-            <Link to="/forgot-password" className="auth-text-link">
-              Forgot password?
-            </Link>
+            <button
+              type="button"
+              className="auth-forgot-button"
+              aria-expanded={showForgotHelp}
+              onClick={() => setShowForgotHelp((prev) => !prev)}
+            >
+              <span>Forgot password?</span>
+              <span className="auth-coming-soon">Coming soon</span>
+            </button>
           </div>
+
+          {showForgotHelp && (
+            
+            <p className="auth-forgot-hint" role="status">
+              Password recovery is not available yet. Please{" "}
+              <a href="mailto:admin@educycle.tech">
+                contact EduCycle support
+              </a>{" "}
+              if you cannot access your account.
+            </p>
+
+          )}
 
           <Button
             type="submit"
-            className="auth-submit-button"
+            className="auth-primary-btn auth-submit-button"
             disabled={loading}
           >
             {loading ? 'Signing in…' : 'Sign in'}
@@ -168,11 +186,7 @@ export default function LoginPage() {
             Create account
           </Link>
         </p>
-      </section>
-
-      <footer className="auth-footer">
-        © EduCycle · Academic essentials, reused.
-      </footer>
-    </main>
+      </AuthLayout>
+    </>
   )
 }

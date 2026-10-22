@@ -11,3 +11,6 @@ from models.report import Report  # noqa: F401
 from models.cart import Cart  # noqa: F401
 from models.cart_items import CartItem  # noqa: F401
 from models.support_ticket import SupportTicket  # noqa: F401
+from models.email_verification_otp import EmailVerificationOTP  # noqa: F401
+from models.pending_email_verification import PendingEmailVerification  # noqa: F401
+from models.pending_telegram_verification import PendingTelegramVerification  # noqa: F401

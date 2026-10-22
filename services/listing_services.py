@@ -16,6 +16,7 @@ from models.category import Category
 from models.college import College
 from models.listing import Listing
 from models.listing_image import ListingImage
+from models.users import User
 from schemas.auth import UserProfile
 from schemas.listings import ListingCreate, ListingUpdate
 from services.cloudinary_service import upload_listing_image
@@ -69,6 +70,9 @@ async def create_listing(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="The selected category does not exist or is inactive.",
                 )
+
+                # Release the read transaction before waiting on remote image uploads.
+                db.rollback()
 
         # 4. Upload images to Cloudinary.
         for image in images:
@@ -141,19 +145,33 @@ def get_listings(
     limit: int = 20,
     offset: int = 0,
 ) -> list[Listing]:
+    # The marketplace must be scoped to the authenticated user's college.
+    if exclude_seller_id is None:
+        return []
+
+    current_user = db.get(User, exclude_seller_id)
+    # Fail closed when the user is missing or has no college assigned.
+    if current_user is None or current_user.college_id is None:
+        return []
+
+    user_college_id = current_user.college_id
     statement = (
         select(Listing)
+        .join(User, Listing.seller_id == User.id)
         .options(
             selectinload(Listing.images),
             selectinload(Listing.seller),
             selectinload(Listing.college),
             selectinload(Listing.category),
         )
-        .where(Listing.status == "active")
+        .where(
+            Listing.status == "active",
+            Listing.college_id == user_college_id,
+            User.college_id == user_college_id,
+            Listing.seller_id != exclude_seller_id,
+        )
     )
 
-    if exclude_seller_id is not None:
-        statement = statement.where(Listing.seller_id != exclude_seller_id)
     if college_id is not None:
         statement = statement.where(Listing.college_id == college_id)
     if category_id is not None:

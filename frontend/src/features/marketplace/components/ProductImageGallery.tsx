@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, type TouchEvent } from 'react'
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew'
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos'
 import type { ListingImage } from '../types/listingDetail'
@@ -13,15 +13,45 @@ export default function ProductImageGallery({
   images,
 }: ProductImageGalleryProps) {
   const [activeIndex, setActiveIndex] = useState(0)
+  const touchStartX = useRef<number | null>(null)
+  const touchEndX = useRef<number | null>(null)
 
   function showImage(index: number) {
     if (images.length === 0) return
     setActiveIndex((index + images.length) % images.length)
   }
 
+  function handleTouchStart(e: TouchEvent) {
+    touchStartX.current = e.targetTouches[0].clientX
+    touchEndX.current = null
+  }
+
+  function handleTouchMove(e: TouchEvent) {
+    touchEndX.current = e.targetTouches[0].clientX
+  }
+
+  function handleTouchEnd() {
+    if (touchStartX.current === null || touchEndX.current === null) return
+    const diff = touchStartX.current - touchEndX.current
+    if (diff > 45) {
+      // Swiped left -> next
+      showImage(activeIndex + 1)
+    } else if (diff < -45) {
+      // Swiped right -> prev
+      showImage(activeIndex - 1)
+    }
+    touchStartX.current = null
+    touchEndX.current = null
+  }
+
   return (
     <section className="product-gallery" aria-label="Product images">
-      <div className="product-gallery-viewport">
+      <div
+        className="product-gallery-viewport"
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+      >
         {images.length > 0 ? (
           <div
             className="product-gallery-track"

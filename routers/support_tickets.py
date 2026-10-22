@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -51,13 +51,17 @@ def create_support_ticket(
 
 @router.get("", response_model=list[SupportTicketResponse])
 def get_my_support_tickets(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     current_user: UserProfile = Depends(require_student),
     db: Session = Depends(get_db),
 ):
     return db.scalars(
         select(SupportTicket)
         .where(SupportTicket.user_id == current_user.id)
-        .order_by(SupportTicket.created_at.desc())
+        .order_by(SupportTicket.created_at.desc(), SupportTicket.id.desc())
+        .offset(offset)
+        .limit(limit)
     ).all()
 
 

@@ -399,8 +399,8 @@
 
 @media (max-width: 767px) {
   .user-page-header {
-    min-height: 60px;
-    padding: 0 20px;
+    min-height: 56px;
+    padding: 0 16px;
   }
 
   .user-page-brand {
@@ -409,46 +409,71 @@
   }
 
   .user-profile-container {
-    width: calc(100% - 40px);
-    padding-top: 42px;
+    width: min(100% - 32px, 1120px);
+    padding-top: 32px;
   }
 
   .user-page-heading {
-    margin-bottom: 32px;
+    margin-bottom: 24px;
   }
 
   .user-profile-hero {
     align-items: flex-start;
     flex-direction: column;
-    gap: 20px;
-    padding-bottom: 30px;
+    gap: 18px;
+    padding-bottom: 24px;
+  }
+
+  .user-hero-details {
+    width: 100%;
+  }
+
+  .user-logout-button {
+    width: 100%;
+    min-height: 44px;
   }
 
   .user-avatar {
-    width: 80px;
-    height: 80px;
-    font-size: 26px;
-  }
-
-  .user-hero-details h2 {
+    width: 72px;
+    height: 72px;
     font-size: 24px;
   }
 
+  .user-hero-details h2 {
+    font-size: 22px;
+  }
+
   .user-info-section {
-    padding: 32px 0;
+    padding: 24px 0;
   }
 
   .user-info-grid {
     grid-template-columns: 1fr;
+    gap: 0;
   }
 
   .user-info-card {
-    min-height: 88px;
-    padding: 20px 0;
+    min-height: 76px;
+    padding: 16px 0;
   }
 
   .user-profile-footer {
     flex-direction: column;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .user-profile-container {
+    width: min(100% - 24px, 1120px);
+  }
+
+  .user-page-header {
+    padding: 0 12px;
+  }
+
+  .user-page-brand {
+    font-size: 16px;
   }
 }
 

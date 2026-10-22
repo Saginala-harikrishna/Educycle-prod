@@ -359,6 +359,12 @@
   }
 }
 
+@media (max-width: 360px) {
+  .listing-edit-form-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .listing-management-actions button {
     transition: none;

@@ -11,23 +11,11 @@ node_modules
 dist
 dist-ssr
 *.local
-.env*
-!.env.example
-!.env.production
 .vite/
 *.tsbuildinfo
 coverage/
 playwright-report/
 test-results/
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# Shared editor and OS files are handled by the repository root .gitignore.
 .vercel
