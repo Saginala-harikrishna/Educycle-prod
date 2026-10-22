@@ -16,8 +16,7 @@ const AdminUsersPage = lazy(() => import('./features/admin/pages/AdminUsersPage'
 const AdminListingsPage = lazy(() => import('./features/admin/pages/AdminListingsPage'))
 const AdminSoldListingsPage = lazy(() => import('./features/admin/pages/AdminSoldListingsPage'))
 const AdminFlaggedListingsPage = lazy(() => import('./features/admin/pages/AdminFlaggedListingsPage'))
-const AdminReportsPage = lazy(() => import('./features/admin/pages/AdminReportsPage'))
-const AdminReportDetailPage = lazy(() => import('./features/admin/pages/AdminReportDetailPage'))
+const AdminSupportTicketDetailPage = lazy(() => import('./features/admin/pages/AdminReportDetailPage'))
 const AdminCollegesPage = lazy(() => import('./features/admin/pages/AdminCollegesPage'))
 const AdminCategoriesPage = lazy(() => import('./features/admin/pages/AdminCategoriesPage'))
 const AdminSettingsPage = lazy(() => import('./features/admin/pages/AdminSettingsPage'))
@@ -140,9 +139,8 @@ function App() {
           <Route path="listings" element={<AdminListingsPage />} />
           <Route path="sold-listings" element={<AdminSoldListingsPage />} />
           <Route path="flagged-listings" element={<AdminFlaggedListingsPage />} />
-          <Route path="reports" element={<AdminReportsPage />} />
-          <Route path="reports/:ticketId" element={<AdminReportDetailPage />} />
           <Route path="support/tickets" element={<AdminSupportTicketsPage />} />
+          <Route path="support/tickets/:ticketId" element={<AdminSupportTicketDetailPage />} />
           <Route path="colleges" element={<AdminCollegesPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />

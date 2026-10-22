@@ -100,7 +100,8 @@ def get_all_users(
 
     return db.scalars(
         select(User)
-        .order_by(User.full_name, User.email, User.id)
+        .options(selectinload(User.college))
+        .order_by(User.full_name, User.email, User.college_id, User.id)
         .offset(offset)
         .limit(limit)
     ).all()
@@ -191,7 +192,11 @@ def update_user_status(
 ):
     """Update the status of a user (active, suspended, deactivated)."""
 
-    user = db.get(User, user_id)
+    user = db.scalar(
+        select(User)
+        .options(selectinload(User.college))
+        .where(User.id == user_id)
+    )
     if not user:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -200,15 +205,11 @@ def update_user_status(
 
     user.status = data.status
     db.commit()
-    db.refresh(user)
-
-    return {
-        "id": str(user.id),
-        "full_name": user.full_name,
-        "email": user.email,
-        "role": user.role,
-        "status": user.status,
-    }
+    return db.scalars(
+        select(User)
+        .options(selectinload(User.college))
+        .where(User.id == user_id)
+    ).one()
 
 @router.delete(
     "/colleges/{college_id}",
@@ -263,6 +264,33 @@ def delete_college(
 
     invalidate_reference_cache("colleges")
     return None
+
+
+@router.get(
+    "/listings",
+    response_model=list[ListingResponse],
+)
+def get_admin_listings(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    current_admin: UserProfile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Return active listings across all campuses for admin review."""
+
+    return db.scalars(
+        select(Listing)
+        .options(
+            selectinload(Listing.images),
+            selectinload(Listing.seller),
+            selectinload(Listing.college),
+            selectinload(Listing.category),
+        )
+        .where(Listing.status == "active")
+        .order_by(Listing.created_at.desc(), Listing.id.desc())
+        .offset(offset)
+        .limit(limit)
+    ).all()
 
 
 @router.get(

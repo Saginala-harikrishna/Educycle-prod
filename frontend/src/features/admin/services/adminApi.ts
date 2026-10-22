@@ -6,8 +6,6 @@ import type {
   AdminDashboardStats,
   AdminListing,
   AdminProfile,
-  AdminReport,
-  AdminReportStatus,
   AdminUser,
 } from '../types/admin'
 import { apiFetch } from '../../../lib/api'
@@ -43,19 +41,13 @@ export const adminApi = {
   getProfile: () => request<AdminProfile>('/admin/me'),
   getDashboard: () => request<AdminDashboardStats>('/admin/dashboard'),
   getUsers: () => request<AdminUser[]>('/admin/users'),
-  getReports: () => request<AdminReport[]>('/admin/reports'),
-  updateReportStatus: (id: string, status: AdminReportStatus) =>
-    request<AdminReport>(`/admin/reports/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({ status }),
-    }),
   updateUserStatus: (id: string, status: string) =>
     request<AdminUser>(`/admin/users/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status }),
     }),
   getListings: () =>
-    request<AdminListing[]>('/listings/?limit=100&offset=0'),
+    request<AdminListing[]>('/admin/listings?limit=100&offset=0'),
   getSoldListings: () => request<AdminListing[]>('/admin/sold-listings'),
   getFlaggedListings: () => request<AdminListing[]>('/admin/flagged-listings'),
   unflagListing: (id: string) =>

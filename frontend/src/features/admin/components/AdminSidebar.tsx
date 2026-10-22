@@ -2,7 +2,6 @@ import { NavLink } from 'react-router-dom'
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PersonIcon from '@mui/icons-material/Person';
 import SchoolIcon from '@mui/icons-material/School';
-import BugReportIcon from '@mui/icons-material/BugReport';
 import SortIcon from '@mui/icons-material/Sort';
 import SettingsIcon from '@mui/icons-material/Settings';
 import DonutLargeIcon from '@mui/icons-material/DonutLarge';
@@ -15,7 +14,6 @@ const navigation = [
   { to: '/admin/listings', label: 'Active Listings', icon: <SortIcon /> },
   { to: '/admin/sold-listings', label: 'Sold Listings', icon: <CurrencyRupeeIcon /> },
   { to: '/admin/flagged-listings', label: 'Flagged Listings', icon: <FlagIcon /> },
-  { to: '/admin/reports', label: 'Reports', icon: <BugReportIcon /> },
   { to: '/admin/support/tickets', label: 'Support tickets', icon: <ReportGmailerrorredIcon /> },
   { to: '/admin/colleges', label: 'Colleges', icon: <SchoolIcon /> },
   { to: '/admin/categories', label: 'Categories', icon: <DonutLargeIcon /> },

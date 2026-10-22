@@ -607,15 +607,16 @@
   }
 
   .market-header-action > span:last-child {
-    display: none;
+    display: block;
+    max-width: 58px;
+    font-size: 9px;
+    line-height: 1.1;
+    text-align: center;
+    white-space: normal;
   }
 
   .market-header-action svg {
     font-size: 22px;
-  }
-
-  .market-header-action > span:last-child {
-    font-size: 10px;
   }
 
   .market-profile-button {

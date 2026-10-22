@@ -3,7 +3,7 @@ from uuid import UUID
 from decimal import Decimal
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AliasPath, BaseModel, ConfigDict, Field
 
 
 class AdminDashboardResponse(BaseModel):
@@ -18,6 +18,10 @@ class AdminUserResponse(BaseModel):
     id: UUID
     full_name: str
     email: str
+    college_name: str | None = Field(
+        default=None,
+        validation_alias=AliasPath("college", "name"),
+    )
     role: str
     status: str
 

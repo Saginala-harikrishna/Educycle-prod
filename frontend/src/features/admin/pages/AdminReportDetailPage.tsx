@@ -106,8 +106,8 @@ export default function AdminReportDetailPage() {
   useEffect(() => {
     let active = true
     const request = ticketId
-      ? supportTicketsApi.getAdminReportById(ticketId)
-      : Promise.reject(new Error('Report not found.'))
+      ? supportTicketsApi.getAdminById(ticketId)
+      : Promise.reject(new Error('Support ticket not found.'))
     request
       .then((result) => {
         if (!active) return
@@ -116,7 +116,7 @@ export default function AdminReportDetailPage() {
         setResolutionSummary(result.resolution_summary ?? '')
       })
       .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load report.')
+        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load support ticket.')
       })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
@@ -161,7 +161,7 @@ export default function AdminReportDetailPage() {
     setError('')
     setNotice('')
     try {
-      const updated = await supportTicketsApi.updateReportStatus(
+      const updated = await supportTicketsApi.updateStatus(
         ticket.id,
         status,
         resolutionSummary.trim() || undefined,
@@ -169,9 +169,9 @@ export default function AdminReportDetailPage() {
       setTicket(updated)
       setStatus(updated.status)
       setResolutionSummary(updated.resolution_summary ?? '')
-      setNotice('Report changes saved.')
+      setNotice('Ticket changes saved.')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Unable to save report changes.')
+      setError(reason instanceof Error ? reason.message : 'Unable to save ticket changes.')
     } finally {
       setSaving(false)
     }
@@ -202,9 +202,9 @@ export default function AdminReportDetailPage() {
         ) : !ticket ? (
           <section className="admin-report-detail-error" role="alert">
             <EmailOutlinedIcon aria-hidden="true" />
-            <h2>Report could not be opened</h2>
-            <p>{error || 'This report may have been removed.'}</p>
-            <Link className="admin-report-primary-link" to="/admin/reports">Return to reports</Link>
+            <h2>Support ticket could not be opened</h2>
+            <p>{error || 'This ticket may have been removed.'}</p>
+            <Link className="admin-report-primary-link" to="/admin/support/tickets">Return to support tickets</Link>
           </section>
         ) : (
           <div className="admin-report-detail-layout">
@@ -212,16 +212,16 @@ export default function AdminReportDetailPage() {
               {/* ---------- Mail view ---------- */}
               <article className="admin-mail">
                 <div className="admin-mail-toolbar">
-                  <Link className="admin-mail-back" to="/admin/reports">
+                  <Link className="admin-mail-back" to="/admin/support/tickets">
                     <ArrowBackIcon aria-hidden="true" />
-                    <span>Reports inbox</span>
+                    <span>Support tickets</span>
                   </Link>
                   <AdminStatusBadge status={ticket.status} />
                 </div>
 
                 <div className="admin-mail-content">
                   <header className="admin-mail-subject">
-                    <p className="admin-mail-kicker">STUDENT REQUEST · #{ticket.ticket_number}</p>
+                    <p className="admin-mail-kicker">SUPPORT TICKET · #{ticket.ticket_number}</p>
                     <h2>{ticket.subject}</h2>
                     <div className="admin-mail-chips">
                       <span className="admin-chip">{readable(ticket.category)}</span>
@@ -272,7 +272,7 @@ export default function AdminReportDetailPage() {
                     ) : (
                       <section className="admin-mail-empty" role="status">
                         <strong>No response sent yet</strong>
-                        <p>Write a reply below and set the status to Resolved or Closed to send it to the student.</p>
+                          <p>Write a reply below and set the status to Resolved or Closed to send it to the student.</p>
                       </section>
                     )}
                   </div>

@@ -26,7 +26,7 @@ export default function AdminUsersPage() {
   }, [])
 
   const filtered = users.filter((user) =>
-    `${user.full_name} ${user.email} ${user.role} ${user.status}`.toLowerCase().includes(search.toLowerCase().trim()),
+    `${user.full_name} ${user.email} ${user.college_name ?? ''} ${user.role} ${user.status}`.toLowerCase().includes(search.toLowerCase().trim()),
   )
 
   async function updateStatus() {
@@ -47,6 +47,7 @@ export default function AdminUsersPage() {
 
   const columns: AdminTableColumn<AdminUser>[] = [
     { key: 'user', heading: 'User', render: (user) => <div className="admin-user-cell"><strong>{user.full_name}</strong><span>{user.email}</span></div> },
+    { key: 'college', heading: 'College', render: (user) => user.college_name ?? 'Not assigned' },
     { key: 'role', heading: 'Role', render: (user) => <span className="admin-capitalize">{user.role}</span> },
     { key: 'status', heading: 'Status', render: (user) => <AdminStatusBadge status={user.status} /> },
     { key: 'action', heading: 'Access', render: (user) => user.role === 'admin' ? <span className="admin-muted">Protected</span> : <button className="admin-text-button" type="button" onClick={() => { setActionError(''); setSelected(user); }}>{user.status === 'active' ? 'Suspend' : 'Activate'}</button> },
@@ -60,7 +61,7 @@ export default function AdminUsersPage() {
       <section className="admin-panel">
         <div className="admin-panel-toolbar">
           <span>{loading ? <Skeleton variant="text" width={75} height={14} style={{ display: 'inline-block' }} /> : `${users.length} accounts`}</span>
-          <AdminSearchBar value={search} onChange={setSearch} placeholder="Search name, email or role" />
+          <AdminSearchBar value={search} onChange={setSearch} placeholder="Search name, email, college or role" />
         </div>
         <AdminDataTable rows={filtered} columns={columns} getRowKey={(user) => user.id} loading={loading} error={fetchError} emptyMessage="No users match this search." />
       </section>

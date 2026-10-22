@@ -42,9 +42,6 @@ export const supportTicketsApi = {
       body: JSON.stringify(ticket),
     }),
   getAll: () => request<AdminSupportTicket[]>('/admin/support/tickets'),
-  getAdminReports: () => request<AdminSupportTicket[]>('/admin/reports'),
-  getAdminReportById: (id: string) =>
-    request<AdminSupportTicket>(`/admin/reports/${id}`),
   getAdminById: (id: string) =>
     request<AdminSupportTicket>(`/admin/support/tickets/${id}`),
   updateStatus: (
@@ -53,18 +50,6 @@ export const supportTicketsApi = {
     resolutionSummary?: string,
   ) =>
     request<AdminSupportTicket>(`/admin/support/tickets/${id}/status`, {
-      method: 'PATCH',
-      body: JSON.stringify({
-        status: ticketStatus,
-        resolution_summary: resolutionSummary ?? null,
-      }),
-    }),
-  updateReportStatus: (
-    id: string,
-    ticketStatus: TicketStatus,
-    resolutionSummary?: string,
-  ) =>
-    request<AdminSupportTicket>(`/admin/reports/${id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({
         status: ticketStatus,
