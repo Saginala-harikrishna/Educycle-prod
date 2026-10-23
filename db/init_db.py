@@ -29,6 +29,13 @@ def create_tables() -> None:
                 "ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ"
             )
         )
+        connection.execute(
+            text(
+                "ALTER TABLE public.users "
+                "ADD COLUMN IF NOT EXISTS token_version INTEGER "
+                "NOT NULL DEFAULT 0"
+            )
+        )
 
 
 if __name__ == "__main__":

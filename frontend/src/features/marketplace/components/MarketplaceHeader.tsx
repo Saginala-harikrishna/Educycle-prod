@@ -1,4 +1,5 @@
 import { Search } from '@carbon/react'
+import '@carbon/styles/css/styles.css'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
 import ReportGmailerrorredIcon from '@mui/icons-material/ReportGmailerrorred'

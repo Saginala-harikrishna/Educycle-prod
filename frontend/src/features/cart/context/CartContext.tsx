@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import {
   useMutation,
   useQuery,
@@ -7,6 +7,11 @@ import {
 import type { Cart } from '../types/cart'
 import { CartContext, cartQueryKey } from './cartContextValue'
 import { apiFetch } from '../../../lib/api'
+import {
+  currentUserQueryKey,
+  fetchCurrentUser,
+  type CurrentUser,
+} from '../../../lib/currentUser'
 
 async function requestCart<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, {
@@ -35,13 +40,25 @@ async function requestCart<T>(url: string, init?: RequestInit): Promise<T> {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
+  const { data: currentUser } = useQuery<CurrentUser | null>({
+    queryKey: currentUserQueryKey,
+    queryFn: ({ signal }) => fetchCurrentUser(signal),
+    enabled: false,
+  })
   const cartQuery = useQuery<Cart>({
     queryKey: cartQueryKey,
     queryFn: () => requestCart<Cart>('/cart'),
+    enabled: Boolean(currentUser),
     staleTime: 15_000,
     retry: false,
     refetchOnWindowFocus: false,
   })
+
+  useEffect(() => {
+    if (currentUser === null) {
+      queryClient.removeQueries({ queryKey: cartQueryKey, exact: true })
+    }
+  }, [currentUser, queryClient])
 
   const addMutation = useMutation({
     mutationFn: (listingId: string) =>
@@ -73,9 +90,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
   return (
     <CartContext.Provider
       value={{
-        cart: cartQuery.data,
-        count: cartQuery.data?.items.length ?? 0,
-        isLoading: cartQuery.isLoading,
+        cart: currentUser ? cartQuery.data : undefined,
+        count: currentUser ? cartQuery.data?.items.length ?? 0 : 0,
+        isLoading: Boolean(currentUser) && cartQuery.isLoading,
         error,
         addItem: (listingId) => addMutation.mutateAsync(listingId),
         removeItem: (itemId) => removeMutation.mutateAsync(itemId),

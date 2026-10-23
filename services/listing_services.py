@@ -306,6 +306,18 @@ def get_listing(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Listing not found.",
         )
+    if listing.seller_id != viewer_id:
+        viewer = db.get(User, viewer_id) if viewer_id is not None else None
+        if (
+            viewer is None
+            or viewer.college_id is None
+            or viewer.college_id != listing.college_id
+            or listing.seller.college_id != listing.college_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Listing not found.",
+            )
     return listing
 
 

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from models.cart import Cart
 from models.cart_items import CartItem
 from models.listing import Listing
+from models.users import User
 
 
 def _cart_statement():
@@ -57,8 +58,23 @@ def get_cart(db: Session, user_id: UUID) -> Cart:
 
 
 def add_cart_item(db: Session, user_id: UUID, listing_id: UUID) -> Cart:
-    listing = db.get(Listing, listing_id)
+    listing = db.scalar(
+        select(Listing)
+        .options(selectinload(Listing.seller))
+        .where(Listing.id == listing_id)
+    )
     if listing is None or listing.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Active listing not found.",
+        )
+    buyer = db.get(User, user_id)
+    if (
+        buyer is None
+        or buyer.college_id is None
+        or buyer.college_id != listing.college_id
+        or listing.seller.college_id != listing.college_id
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Active listing not found.",

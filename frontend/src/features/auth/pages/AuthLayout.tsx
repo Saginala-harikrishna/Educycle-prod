@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import '@carbon/styles/css/styles.css'
 import './AuthPages.css'
 
 type AuthLayoutProps = {
@@ -7,6 +8,7 @@ type AuthLayoutProps = {
   title: string
   description: string
   wide?: boolean
+  variant?: 'login' | 'register'
   children: ReactNode
 }
 
@@ -15,10 +17,11 @@ export default function AuthLayout({
   title,
   description,
   wide = false,
+  variant,
   children,
 }: AuthLayoutProps) {
   return (
-    <div className="auth-shell">
+    <div className={`auth-shell${variant ? ` auth-shell--${variant} auth-shell--modern` : ''}`}>
       <aside className="auth-aside">
         <Link to="/" className="auth-brand auth-brand--light">
           EduCycle<span>.</span>
@@ -43,7 +46,7 @@ export default function AuthLayout({
         </header>
 
         <main
-          className={`auth-content${wide ? ' auth-content--wide' : ''}`}
+          className={`auth-content${wide ? ' auth-content--wide' : ''}${variant ? ` auth-content--${variant}` : ''}`}
           aria-labelledby={titleId}
         >
           <div className="auth-header-copy">

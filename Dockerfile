@@ -27,6 +27,10 @@ COPY static ./static
 COPY templates ./templates
 COPY main.py ./main.py
 
+RUN groupadd --system app && useradd --system --gid app --home-dir /app app \
+    && chown -R app:app /app
+
 ENV PATH="/app/.venv/bin:$PATH"
+USER app
 
 CMD ["sh", "-c", "exec uvicorn main:app --host 0.0.0.0 --port ${PORT:-8080}"]

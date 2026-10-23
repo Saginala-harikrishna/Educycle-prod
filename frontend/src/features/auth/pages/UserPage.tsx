@@ -1,17 +1,24 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
 import SchoolOutlinedIcon from '@mui/icons-material/SchoolOutlined'
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
+import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined'
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
 import RefreshOutlinedIcon from '@mui/icons-material/Refresh'
 import ArrowBackOutlinedIcon from '@mui/icons-material/ArrowBackOutlined'
+import TelegramIcon from '@mui/icons-material/Telegram';
 import LogoutIcon from '@mui/icons-material/Logout'
 import { apiFetch } from '../../../lib/api'
+import { currentUserQueryKey } from '../../../lib/currentUser'
+import { useCurrentUser } from '../../marketplace/hooks/useCurrentUserName'
 import Seo from '../../../components/common/Seo'
 import UserProfileSkeleton from '../components/UserProfileSkeleton'
+import { listingKeys } from '../../marketplace/api/listingKeys'
 import './UserPage.css'
 
 type UserProfile = {
@@ -19,68 +26,56 @@ type UserProfile = {
   full_name: string
   email: string
   role?: string
+  telegram_username?: string | null
   college_name?: string | null
 }
 
 export default function UserPage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [user, setUser] = useState<UserProfile | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const {
+    user: currentUser,
+    isLoading,
+    isError,
+    error: profileQueryError,
+    refetch: refetchCurrentUser,
+  } = useCurrentUser()
+  const user = currentUser as UserProfile | null
+  const [telegramDraft, setTelegramDraft] = useState('')
+  const [editingTelegram, setEditingTelegram] = useState(false)
+  const [savingTelegram, setSavingTelegram] = useState(false)
+  const [telegramError, setTelegramError] = useState('')
+  const [telegramSaved, setTelegramSaved] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
 
-  useEffect(() => {
-    const controller = new AbortController()
+  async function reloadProfile() {
+    const result = await refetchCurrentUser()
+    if (result.data) {
+      setTelegramDraft((result.data.telegram_username ?? '').replace(/^@/, ''))
+    } else if (!result.error) {
+        navigate('/login', { replace: true })
+    }
+  }
 
-    async function loadProfile() {
-      setLoading(true)
-      setError('')
+  async function saveTelegramUsername(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const username = telegramDraft.trim().replace(/^@/, '')
 
-      try {
-        const response = await apiFetch('/auth/me', {
-          method: 'GET',
-          credentials: 'include',
-          signal: controller.signal,
-        })
-
-        if (response.status === 401) {
-          navigate('/login', { replace: true })
-          return
-        }
-
-        if (!response.ok) {
-          throw new Error('We could not load your profile. Please try again.')
-        }
-
-        const profile = (await response.json()) as UserProfile
-        setUser(profile)
-      } catch (err) {
-        if (err instanceof Error && err.name === 'AbortError') return
-
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Unable to connect to EduCycle.',
-        )
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
+    if (!/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(username)) {
+      setTelegramError('Enter a valid Telegram username (5–32 characters).')
+      return
     }
 
-    void loadProfile()
-
-    return () => controller.abort()
-  }, [navigate])
-
-  async function reloadProfile() {
-    setLoading(true)
-    setError('')
+    setSavingTelegram(true)
+    setTelegramError('')
+    setTelegramSaved(false)
 
     try {
       const response = await apiFetch('/auth/me', {
-        credentials: 'include',
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ telegram_username: username }),
       })
 
       if (response.status === 401) {
@@ -89,18 +84,23 @@ export default function UserPage() {
       }
 
       if (!response.ok) {
-        throw new Error('We could not load your profile. Please try again.')
+        throw new Error('Could not update your Telegram username. Please try again.')
       }
 
-      setUser((await response.json()) as UserProfile)
+      const profile = (await response.json()) as UserProfile
+      queryClient.setQueryData(currentUserQueryKey, profile)
+      setTelegramDraft((profile.telegram_username ?? '').replace(/^@/, ''))
+      setEditingTelegram(false)
+      setTelegramSaved(true)
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all })
     } catch (err) {
-      setError(
+      setTelegramError(
         err instanceof Error
           ? err.message
-          : 'Unable to connect to EduCycle.',
+          : 'Unable to update your Telegram username.',
       )
     } finally {
-      setLoading(false)
+      setSavingTelegram(false)
     }
   }
 
@@ -118,9 +118,8 @@ export default function UserPage() {
         throw new Error('Logout failed. Please try again.')
       }
 
-      queryClient.setQueryData(['currentUser'], null)
-      queryClient.clear()
-      setUser(null)
+      queryClient.setQueryData(currentUserQueryKey, null)
+      queryClient.removeQueries({ queryKey: ['cart'] })
       navigate('/login', { replace: true })
     } catch (err) {
       setLogoutError(
@@ -131,7 +130,7 @@ export default function UserPage() {
     }
   }
 
-  if (loading) {
+  if (isLoading) {
     return (
       <>
         <Seo title="Loading Profile..." noIndex />
@@ -140,7 +139,7 @@ export default function UserPage() {
     )
   }
 
-  if (error || !user) {
+  if (isError || !user) {
     return (
       <main className="user-page">
         <Seo title="Profile Unavailable" noIndex />
@@ -149,7 +148,11 @@ export default function UserPage() {
             <PersonOutlineOutlinedIcon />
           </div>
           <h1>Profile unavailable</h1>
-          <p>{error || 'Your profile information could not be found.'}</p>
+          <p>
+            {profileQueryError instanceof Error
+              ? profileQueryError.message
+              : 'Your profile information could not be found.'}
+          </p>
           <button
             type="button"
             className="user-primary-button"
@@ -275,11 +278,89 @@ export default function UserPage() {
 
             <article className="user-info-card">
               <span className="user-info-icon">
-                <ShieldOutlinedIcon />
+                <TelegramIcon />
               </span>
               <div>
-                <p>Account role</p>
-                <h3>{user.role || 'Member'}</h3>
+                <p>Telegram username</p>
+                {editingTelegram ? (
+                  <form
+                    className="user-telegram-edit-form"
+                    onSubmit={(event) => void saveTelegramUsername(event)}
+                  >
+                    <label className="user-visually-hidden" htmlFor="telegram-username">
+                      Telegram username
+                    </label>
+                    <span className="user-telegram-input-wrap">
+                      <span aria-hidden="true">@</span>
+                      <input
+                        id="telegram-username"
+                        name="telegram_username"
+                        autoComplete="off"
+                        value={telegramDraft}
+                        onChange={(event) => {
+                          setTelegramDraft(event.currentTarget.value)
+                          setTelegramError('')
+                          setTelegramSaved(false)
+                        }}
+                        disabled={savingTelegram}
+                        maxLength={32}
+                      />
+                    </span>
+                    <button
+                      type="submit"
+                      className="user-telegram-action user-telegram-save"
+                      disabled={savingTelegram}
+                    >
+                      <SaveOutlinedIcon />
+                      {savingTelegram ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      className="user-telegram-action"
+                      onClick={() => {
+                        setTelegramDraft((user.telegram_username ?? '').replace(/^@/, ''))
+                        setTelegramError('')
+                        setEditingTelegram(false)
+                      }}
+                      disabled={savingTelegram}
+                      aria-label="Cancel editing Telegram username"
+                    >
+                      <CloseOutlinedIcon />
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <div className="user-telegram-display">
+                    <h3>
+                      {user.telegram_username
+                        ? `@${user.telegram_username.replace(/^@/, '')}`
+                        : 'Not provided'}
+                    </h3>
+                    <button
+                      type="button"
+                      className="user-telegram-action"
+                      onClick={() => {
+                        setTelegramDraft((user.telegram_username ?? '').replace(/^@/, ''))
+                        setTelegramError('')
+                        setEditingTelegram(true)
+                      }}
+                      aria-label="Edit Telegram username"
+                    >
+                      <EditOutlinedIcon />
+                      Edit
+                    </button>
+                  </div>
+                )}
+                {telegramError && (
+                  <p className="user-telegram-feedback is-error" role="alert">
+                    {telegramError}
+                  </p>
+                )}
+                {telegramSaved && (
+                  <p className="user-telegram-feedback" role="status">
+                    Telegram username updated.
+                  </p>
+                )}
               </div>
             </article>
           </div>

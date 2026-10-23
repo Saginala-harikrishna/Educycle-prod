@@ -83,6 +83,13 @@ def get_current_user(
 
     user, college_name = result
 
+    if payload.get("ver", 0) != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired access token",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
     # Reject suspended or deactivated accounts.
     if user.status != "active":
         raise HTTPException(

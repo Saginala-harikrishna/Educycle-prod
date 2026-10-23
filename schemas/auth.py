@@ -107,6 +107,17 @@ class EmailOTPVerifyRequest(BaseModel):
         return value.strip().lower()
 
 
+class PasswordResetConfirmRequest(BaseModel):
+    email: EmailStr
+    otp: str = Field(pattern=r"^\d{6}$")
+    new_password: str = Field(min_length=8, max_length=128)
+
+    @field_validator("email")
+    @classmethod
+    def normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
 # ---------------------------------------------------------
 # Login
 # ---------------------------------------------------------
@@ -155,6 +166,21 @@ class UserResponse(BaseModel):
 
 class UserProfile(UserResponse):
     college_name: str | None = None
+
+
+class TelegramUsernameUpdate(BaseModel):
+    telegram_username: str = Field(
+        min_length=1,
+        max_length=100,
+    )
+
+    @field_validator("telegram_username")
+    @classmethod
+    def normalize_telegram_username(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Telegram username cannot be empty")
+        return value
 
 
 # ---------------------------------------------------------

@@ -273,6 +273,110 @@
   overflow-wrap: anywhere;
 }
 
+.user-telegram-display,
+.user-telegram-edit-form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.user-telegram-display h3 {
+  min-width: 0;
+}
+
+.user-telegram-action {
+  min-height: 34px;
+  padding: 4px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px solid var(--user-border);
+  border-radius: 4px;
+  background: var(--user-white);
+  color: var(--user-graphite);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color var(--user-transition),
+    border-color var(--user-transition);
+}
+
+.user-telegram-action:hover:not(:disabled) {
+  background: var(--user-ash);
+  border-color: #d5d5d5;
+}
+
+.user-telegram-action:focus-visible,
+.user-telegram-input-wrap:focus-within {
+  outline: 2px solid var(--user-blue);
+  outline-offset: 2px;
+}
+
+.user-telegram-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.user-telegram-action svg {
+  font-size: 17px;
+}
+
+.user-telegram-save {
+  background: var(--user-carbon);
+  color: var(--user-white);
+}
+
+.user-telegram-save:hover:not(:disabled) {
+  background: var(--user-graphite);
+  border-color: var(--user-graphite);
+}
+
+.user-telegram-input-wrap {
+  min-height: 38px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #c9c9c9;
+  border-radius: 4px;
+  color: var(--user-pewter);
+}
+
+.user-telegram-input-wrap input {
+  width: min(34vw, 190px);
+  min-width: 120px;
+  border: 0;
+  outline: 0;
+  color: var(--user-carbon);
+  font: inherit;
+  font-size: 14px;
+}
+
+.user-telegram-feedback {
+  margin: 8px 0 0;
+  color: #247044;
+  font-size: 12px;
+}
+
+.user-telegram-feedback.is-error {
+  color: #b42318;
+}
+
+.user-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .user-account-note {
   display: flex;
   align-items: flex-start;

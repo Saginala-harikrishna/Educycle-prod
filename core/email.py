@@ -62,6 +62,22 @@ async def send_otp_email(recipient: str, otp: str) -> None:
     )
 
 
+async def send_password_reset_otp_email(recipient: str, otp: str) -> None:
+    template = template_env.get_template("password_reset_otp.html")
+    html_body = template.render(otp=otp)
+
+    await send_email(
+        recipient=recipient,
+        subject="Reset your EduCycle password",
+        body=(
+            f"Your EduCycle password reset code is {otp}.\n\n"
+            "It expires in 5 minutes. If you did not request a password reset, "
+            "you can ignore this email."
+        ),
+        html_body=html_body,
+    )
+
+
 async def send_welcome_email(recipient: str, name: str) -> None:
     website_url = os.getenv(
         "EDUCYCLE_FRONTEND_URL",

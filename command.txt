@@ -21,12 +21,6 @@ gcloud auth configure-docker asia-south1-docker.pkg.dev
 # ------------------------------------------------------------------------------
 # STEP 1: Manage / Verify GCP Secrets (Secret Manager)
 # ------------------------------------------------------------------------------
-# To view current secret values in Secret Manager:
-gcloud secrets versions access latest --secret="educycle-db-password"
-gcloud secrets versions access latest --secret="educycle-jwt-secret"
-gcloud secrets versions access latest --secret="educycle-cloudinary-secret"
-gcloud secrets versions access latest --secret="educycle-cloudinary-url"
-
 # To update a secret version if credentials change:
 # echo -n "YOUR_JWT_SECRET_HEX" | gcloud secrets versions add educycle-jwt-secret --data-file=-
 # echo -n "YOUR_CLOUDINARY_API_SECRET" | gcloud secrets versions add educycle-cloudinary-secret --data-file=-
@@ -54,6 +48,7 @@ docker push asia-south1-docker.pkg.dev/educycle-511804/educycle-repo/educycle-ap
 # 1. ^|^ custom delimiter is used so ALLOWED_ORIGINS can contain commas without breaking gcloud syntax.
 # 2. CLOUDINARY_API_KEY is explicitly set to 289752139623862.
 # 3. COOKIE_SECURE is set to true for cross-site cookie transmission (SameSite=None).
+# 4. Local Vite development is allowed; do not add untrusted preview origins.
 
 gcloud run deploy educycle-prod \
     --image=asia-south1-docker.pkg.dev/educycle-511804/educycle-repo/educycle-app:latest \
@@ -61,7 +56,7 @@ gcloud run deploy educycle-prod \
     --region=asia-south1 \
     --allow-unauthenticated \
     --port=8080 \
-    --set-env-vars="^|^DB_USER=postgres|DB_HOST=db.dlqvnowvlmaftoiusftm.supabase.co|DB_PORT=5432|DB_NAME=postgres|JWT_ALGORITHM=HS256|ACCESS_TOKEN_EXPIRE_MINUTES=30|CLOUDINARY_CLOUD_NAME=vren4ueg|CLOUDINARY_API_KEY=289752139623862|COOKIE_SECURE=true|ALLOWED_ORIGINS=https://www.educycle.tech,https://educycle.tech,https://frontend-ecru-eight-64.vercel.app,http://localhost:5173" \
+    --set-env-vars="^|^DB_USER=postgres|DB_HOST=db.dlqvnowvlmaftoiusftm.supabase.co|DB_PORT=5432|DB_NAME=postgres|JWT_ALGORITHM=HS256|ACCESS_TOKEN_EXPIRE_MINUTES=30|CLOUDINARY_CLOUD_NAME=vren4ueg|CLOUDINARY_API_KEY=289752139623862|COOKIE_SECURE=true|ENABLE_API_DOCS=false|ALLOWED_ORIGINS=https://www.educycle.tech,https://educycle.tech,http://localhost:5173" \
     --set-secrets="DB_PASSWORD=educycle-db-password:latest,JWT_SECRET_KEY=educycle-jwt-secret:latest,CLOUDINARY_API_SECRET=educycle-cloudinary-secret:latest,CLOUDINARY_URL=educycle-cloudinary-url:latest"
 
 

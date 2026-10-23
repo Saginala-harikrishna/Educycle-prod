@@ -18,17 +18,20 @@ from models.users import User
 from schemas.auth import (
     EmailOTPRequest as RegistrationOTPRequest,
     EmailOTPVerifyRequest as RegistrationOTPVerifyRequest,
+    PasswordResetConfirmRequest,
     UserLogin,
     UserLoginResponse,
     UserProfile,
     UserRegister,
     UserResponse,
+    TelegramUsernameUpdate,
 )
 from services.auth_services import authenticate_user
 from services.pending_email_otp import (
     issue_registration_otp,
     verify_registration_otp,
 )
+from services.password_reset import issue_password_reset_otp, reset_password
 
 
 router = APIRouter(
@@ -207,6 +210,39 @@ def verify_registration_otp_endpoint(
     }
 
 
+@router.post("/password-reset/send-otp")
+async def send_password_reset_otp_endpoint(
+    data: RegistrationOTPRequest,
+    db: Session = Depends(get_db),
+):
+    await issue_password_reset_otp(db, str(data.email))
+    return {
+        "message": "If an active account uses that email, a reset code has been sent.",
+        "expires_in_seconds": 300,
+    }
+
+
+@router.post("/password-reset/confirm")
+def confirm_password_reset_endpoint(
+    data: PasswordResetConfirmRequest,
+    db: Session = Depends(get_db),
+):
+    if not reset_password(
+        db,
+        str(data.email),
+        data.otp,
+        data.new_password,
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid, expired, or exhausted password reset code.",
+        )
+
+    return {
+        "message": "Password reset successfully. Please sign in with your new password."
+    }
+
+
 # ---------------------------------------------------------
 # Login
 # ---------------------------------------------------------
@@ -239,6 +275,7 @@ def login(
     access_token = create_access_token(
         user_id=str(user.id),
         expires_delta=token_lifetime,
+        token_version=user.token_version,
     )
 
     cookie_options = {
@@ -270,6 +307,31 @@ def get_me(
     current_user: UserProfile = Depends(get_current_user),
 ):
     return current_user
+
+
+@router.patch(
+    "/me",
+    response_model=UserProfile,
+)
+def update_me_telegram_username(
+    data: TelegramUsernameUpdate,
+    current_user: UserProfile = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    user = db.get(User, current_user.id)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User no longer exists",
+        )
+
+    user.telegram_username = data.telegram_username
+    db.commit()
+    db.refresh(user)
+
+    return current_user.model_copy(
+        update={"telegram_username": user.telegram_username}
+    )
 
 
 # ---------------------------------------------------------

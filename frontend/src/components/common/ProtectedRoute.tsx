@@ -1,13 +1,10 @@
-import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
-import { apiFetch } from '../../lib/api'
+import { useCurrentUser } from '../../features/marketplace/hooks/useCurrentUserName'
 import Skeleton from './Skeleton'
 
 interface ProtectedRouteProps {
   children: React.ReactNode
 }
-
-type AuthState = 'loading' | 'authenticated' | 'unauthenticated'
 
 /**
  * Route protection shell skeleton.
@@ -102,40 +99,13 @@ function ProtectedRouteSkeleton() {
  */
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   const location = useLocation()
-  const [authState, setAuthState] = useState<AuthState>('loading')
+  const { user, isLoading, isError } = useCurrentUser()
 
-  useEffect(() => {
-    const controller = new AbortController()
-
-    apiFetch('/auth/me', {
-      method: 'GET',
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then((response) => {
-        if (response.status === 401) {
-          setAuthState('unauthenticated')
-        } else if (response.ok) {
-          setAuthState('authenticated')
-        } else {
-          // Any other non-ok status (e.g. 500) — fail open; let the page handle it
-          setAuthState('authenticated')
-        }
-      })
-      .catch((err) => {
-        if (err instanceof Error && err.name === 'AbortError') return
-        // Network error — let the page handle it rather than hard-blocking
-        setAuthState('authenticated')
-      })
-
-    return () => controller.abort()
-  }, [])
-
-  if (authState === 'loading') {
+  if (isLoading) {
     return <ProtectedRouteSkeleton />
   }
 
-  if (authState === 'unauthenticated') {
+  if (!user && !isError) {
     return (
       <Navigate
         to="/login"

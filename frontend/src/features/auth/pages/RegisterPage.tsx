@@ -313,6 +313,7 @@ export default function RegisterPage() {
         title="Create account"
         description="Buy, sell and reuse academic essentials within your campus community."
         wide
+        variant="register"
       >
 
         <form className="auth-form" onSubmit={handleSubmit} noValidate>
@@ -527,6 +528,19 @@ export default function RegisterPage() {
                   setTelegramUsernameError('')
                 }}
               />
+              <p className="register-telegram-notice">
+                <span>Important:</span> Enter a valid Telegram username. Buyers
+                can contact you about your listings through this username only.{' '}
+                If you need help creating a username,{' '}
+                <a
+                  href="https://youtu.be/50QGwfRIreI?si=N9MzfRmsrXGdzbWC"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  watch this video
+                </a>
+                .
+              </p>
             </div>
           </div>
 

@@ -7,6 +7,7 @@ import {
   PasswordInput,
   TextInput,
 } from '@carbon/react'
+import '@carbon/styles/css/styles.css'
 import { apiFetch } from '../../../lib/api'
 import Seo from '../../../components/common/Seo'
 import './AdminPages.css'

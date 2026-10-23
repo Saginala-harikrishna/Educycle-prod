@@ -19,6 +19,7 @@ if not SECRET_KEY:
 def create_access_token(
     user_id: str,
     expires_delta: timedelta | None = None,
+    token_version: int = 0,
 ) -> str:
 
     now = datetime.now(timezone.utc)
@@ -33,6 +34,7 @@ def create_access_token(
         "iat": now,
         "exp": expires_at,
         "type": "access",
+        "ver": token_version,
     }
 
     token = jwt.encode(
