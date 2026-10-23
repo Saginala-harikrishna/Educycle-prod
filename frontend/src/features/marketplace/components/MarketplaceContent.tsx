@@ -17,6 +17,7 @@ type MarketplaceContentProps = {
   listings: Listing[]
   loading: boolean
   error: string
+  onRetry: () => void
   sort: string
   favorites: string[]
   mobileFiltersOpen: boolean
@@ -31,6 +32,7 @@ export default function MarketplaceContent({
   listings,
   loading,
   error,
+  onRetry,
   sort,
   favorites,
   mobileFiltersOpen,
@@ -83,6 +85,7 @@ export default function MarketplaceContent({
           <div className="market-empty-state" role="alert">
             <h2>Could not load listings</h2>
             <p>{error}</p>
+            <button type="button" onClick={onRetry}>Try again</button>
           </div>
         )}
 

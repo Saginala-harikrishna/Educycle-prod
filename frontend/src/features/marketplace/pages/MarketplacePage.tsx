@@ -209,6 +209,7 @@ export default function MarketplacePage() {
     data: listings = [],
     isLoading: loadingListings,
     error: listingsQueryError,
+    refetch: refetchListings,
   } = useQuery({
     queryKey: listingKeys.marketplace(),
     queryFn: ({ signal }) => fetchMarketplaceListings(signal),
@@ -356,6 +357,7 @@ export default function MarketplacePage() {
             listings={filteredListings}
             loading={loadingListings}
             error={listingsError}
+            onRetry={() => void refetchListings()}
             sort={sort}
             favorites={favorites}
             mobileFiltersOpen={mobileFiltersOpen}

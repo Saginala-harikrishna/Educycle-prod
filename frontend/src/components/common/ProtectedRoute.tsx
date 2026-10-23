@@ -99,13 +99,38 @@ function ProtectedRouteSkeleton() {
  */
 export default function ProtectedRoute({ children }: ProtectedRouteProps) {
   const location = useLocation()
-  const { user, isLoading, isError } = useCurrentUser()
+  const { user, isLoading, isError, error, refetch } = useCurrentUser()
 
   if (isLoading) {
     return <ProtectedRouteSkeleton />
   }
 
-  if (!user && !isError) {
+  if (isError) {
+    return (
+      <main
+        role="alert"
+        style={{
+          minHeight: '60vh',
+          display: 'grid',
+          placeContent: 'center',
+          gap: 12,
+          padding: 24,
+          textAlign: 'center',
+        }}
+      >
+        <p>
+          {error instanceof Error
+            ? error.message
+            : 'Unable to verify your session. Check your connection and try again.'}
+        </p>
+        <button type="button" onClick={() => void refetch()}>
+          Try again
+        </button>
+      </main>
+    )
+  }
+
+  if (!user) {
     return (
       <Navigate
         to="/login"

@@ -166,9 +166,9 @@ def get_listings(
         )
         .where(
             Listing.status == "active",
+            Listing.seller_id != exclude_seller_id,
             Listing.college_id == user_college_id,
             User.college_id == user_college_id,
-            Listing.seller_id != exclude_seller_id,
         )
     )
 

@@ -15,7 +15,7 @@ export function useCurrentUser() {
     queryFn: ({ signal }) => fetchCurrentUser(signal),
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes across page transitions
     gcTime: 15 * 60 * 1000,
-    retry: false,
+    retry: 2,
     refetchOnWindowFocus: false,
   })
 

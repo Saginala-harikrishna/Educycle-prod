@@ -28,6 +28,13 @@ export default function ProductDetailPage() {
   const [addingToCart, setAddingToCart] = useState(false)
   const [cartBumped, setCartBumped] = useState(false)
 
+  useEffect(() => {
+    if (!cartFeedback) return
+
+    const timer = setTimeout(() => setCartFeedback(''), 2000)
+    return () => clearTimeout(timer)
+  }, [cartFeedback])
+
   const prevCountRef = useRef(cartCount)
   useEffect(() => {
     if (cartCount > prevCountRef.current) {
