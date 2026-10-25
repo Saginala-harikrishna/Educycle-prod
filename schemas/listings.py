@@ -4,7 +4,14 @@ from uuid import UUID
 from datetime import datetime
 from typing import Literal
 
-from pydantic import AliasPath, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AliasPath,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 
 ListingType = Literal["sale", "free"]
@@ -12,7 +19,14 @@ ItemCondition = Literal["new", "like_new", "good", "fair"]
 
 class ListingCreate(BaseModel):
     title: str = Field(min_length=3, max_length=200)
-    description: str | None = Field(default=None, max_length=5000)
+    description: str = Field(min_length=1, max_length=5000)
+
+    @field_validator("description")
+    @classmethod
+    def validate_description(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Description cannot be blank.")
+        return value
 
     price: Decimal = Field(
         default=Decimal("0.00"),

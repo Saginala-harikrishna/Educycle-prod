@@ -203,7 +203,9 @@ def update_user_status(
             detail="User not found",
         )
 
-    user.status = data.status
+    if user.status != data.status:
+        user.status = data.status
+        user.token_version += 1
     db.commit()
     return db.scalars(
         select(User)

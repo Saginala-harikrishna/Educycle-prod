@@ -35,6 +35,7 @@ from services.listing_services import (
     mark_listing_as_sold,
     update_listing,
 )
+from services.rate_limiter import enforce_rate_limits
 
 
 router = APIRouter(
@@ -50,7 +51,7 @@ router = APIRouter(
 )
 async def create_listing_endpoint(
     title: str = Form(..., min_length=3, max_length=200),
-    description: str | None = Form(None, max_length=5000),
+    description: str = Form(..., min_length=1, max_length=5000),
     price: Decimal = Form(Decimal("0.00"), ge=0),
     listing_type: str = Form("sale"),
     item_condition: str = Form("good"),
@@ -59,6 +60,11 @@ async def create_listing_endpoint(
     db: Session = Depends(get_db),
     current_user: UserProfile = Depends(get_current_user),
 ):
+    enforce_rate_limits(
+        db,
+        "listing-create",
+        (str(current_user.id), 10, 3600),
+    )
     # Only students can create listings.
     if current_user.role != "student":
         raise HTTPException(

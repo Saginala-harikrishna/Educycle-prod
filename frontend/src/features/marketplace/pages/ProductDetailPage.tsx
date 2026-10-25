@@ -174,7 +174,7 @@ export default function ProductDetailPage() {
         keywords={`${listing.title}, ${listing.category_name ?? 'academic essentials'}, ${listing.college_name}, buy used, college marketplace`}
         structuredData={productSchema}
       />
-      <header className="product-detail-header">
+      <header className="product-detail-header product-detail-header-no-brand">
         <button
           type="button"
           className="product-detail-back"
@@ -182,7 +182,6 @@ export default function ProductDetailPage() {
         >
           <ArrowBackIcon fontSize="small" />
         </button>
-        <span className="product-detail-brand">EDUCYCLE</span>
         <div className="product-detail-header-actions">
           <Link
             to="/cart"

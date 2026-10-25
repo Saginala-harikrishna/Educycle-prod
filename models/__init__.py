@@ -15,3 +15,4 @@ from models.email_verification_otp import EmailVerificationOTP  # noqa: F401
 from models.pending_email_verification import PendingEmailVerification  # noqa: F401
 from models.pending_telegram_verification import PendingTelegramVerification  # noqa: F401
 from models.password_reset_otp import PasswordResetOTP  # noqa: F401
+from models.rate_limit_bucket import RateLimitBucket  # noqa: F401

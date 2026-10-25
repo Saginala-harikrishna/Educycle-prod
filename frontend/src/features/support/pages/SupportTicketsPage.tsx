@@ -90,10 +90,6 @@ export default function SupportTicketsPage() {
       />
 
       <main className="support-page">
-        <Link className="support-back-link" to="/marketplace">
-          <span aria-hidden="true">←</span>
-          Back to Marketplace
-        </Link>
 
         <header className="support-intro">
           <div>

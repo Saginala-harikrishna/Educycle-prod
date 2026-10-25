@@ -32,6 +32,7 @@ from services.pending_email_otp import (
     verify_registration_otp,
 )
 from services.password_reset import issue_password_reset_otp, reset_password
+from services.rate_limiter import enforce_rate_limits
 
 
 router = APIRouter(
@@ -161,6 +162,11 @@ async def send_registration_otp(
     data: RegistrationOTPRequest,
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limits(
+        db,
+        "register-otp-issue",
+        (str(data.email), 3, 3600),
+    )
     try:
         await issue_registration_otp(db, str(data.email))
     except ValueError as exc:
@@ -191,6 +197,11 @@ def verify_registration_otp_endpoint(
     data: RegistrationOTPVerifyRequest,
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limits(
+        db,
+        "register-otp-verify",
+        (str(data.email), 8, 300),
+    )
     token = verify_registration_otp(
         db,
         str(data.email),
@@ -215,6 +226,11 @@ async def send_password_reset_otp_endpoint(
     data: RegistrationOTPRequest,
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limits(
+        db,
+        "password-reset-issue",
+        (str(data.email), 3, 3600),
+    )
     await issue_password_reset_otp(db, str(data.email))
     return {
         "message": "If an active account uses that email, a reset code has been sent.",
@@ -227,6 +243,11 @@ def confirm_password_reset_endpoint(
     data: PasswordResetConfirmRequest,
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limits(
+        db,
+        "password-reset-confirm",
+        (str(data.email), 8, 300),
+    )
     if not reset_password(
         db,
         str(data.email),
@@ -257,6 +278,11 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limits(
+        db,
+        "login",
+        (str(data.email), 10, 300),
+    )
     user = authenticate_user(db, data)
 
     if user is None:

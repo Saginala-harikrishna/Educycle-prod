@@ -30,7 +30,11 @@ type UserProfile = {
   college_name?: string | null
 }
 
-export default function UserPage() {
+type UserPageProps = {
+  embedded?: boolean
+}
+
+export default function UserPage({ embedded = false }: UserPageProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const {
@@ -134,14 +138,14 @@ export default function UserPage() {
     return (
       <>
         <Seo title="Loading Profile..." noIndex />
-        <UserProfileSkeleton />
+        <UserProfileSkeleton embedded={embedded} />
       </>
     )
   }
 
   if (isError || !user) {
     return (
-      <main className="user-page">
+      <main className={`user-page${embedded ? ' is-marketplace-embedded' : ''}`}>
         <Seo title="Profile Unavailable" noIndex />
         <div className="user-state-card">
           <div className="user-state-icon">
@@ -178,17 +182,19 @@ export default function UserPage() {
     .join('')
 
   return (
-    <main className="user-page">
+    <main className={`user-page${embedded ? ' is-marketplace-embedded' : ''}`}>
       <Seo title="My Profile" noIndex />
-      <header className="user-page-header">
-        <Link to="/marketplace" className="user-back-link">
-          <ArrowBackOutlinedIcon />
-          Back to marketplace
-        </Link>
-        <span className="user-page-brand">
-          EduCycle<span>.</span>
-        </span>
-      </header>
+      {!embedded && (
+        <header className="user-page-header">
+          <Link to="/marketplace" className="user-back-link">
+            <ArrowBackOutlinedIcon />
+            Back to marketplace
+          </Link>
+          <span className="user-page-brand">
+            EduCycle<span>.</span>
+          </span>
+        </header>
+      )}
 
       <div className="user-profile-container">
         <div className="user-page-heading">

@@ -340,7 +340,7 @@ export default function RegisterPage() {
                   name="email"
                   type="email"
                   labelText="Email"
-                  placeholder="name@university.edu"
+                  placeholder="example@gmail.com"
                   autoComplete="email"
                   value={email}
                   readOnly={emailVerified}

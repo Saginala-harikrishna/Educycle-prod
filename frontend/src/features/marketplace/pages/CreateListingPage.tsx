@@ -152,6 +152,12 @@ export default function CreateListingPage({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
+    const trimmedDescription = description.trim()
+    if (!trimmedDescription) {
+      setSubmitError('Please add a description for your item.')
+      return
+    }
+
     const selectedImages = images.filter(
       (image): image is File => image !== null,
     )
@@ -167,7 +173,7 @@ export default function CreateListingPage({
 
     const formData = new FormData()
     formData.append('title', title.trim())
-    formData.append('description', description.trim())
+    formData.append('description', trimmedDescription)
     formData.append(
       'price',
       String(listingType === 'free' ? 0 : Number(price)),
@@ -271,7 +277,7 @@ export default function CreateListingPage({
           </div>
 
           <div className="create-listing-field">
-            <label htmlFor="listing-description">Description</label>
+            <label htmlFor="listing-description">Description *</label>
             <textarea
               id="listing-description"
               name="description"
@@ -280,6 +286,7 @@ export default function CreateListingPage({
               onChange={(event) => setDescription(event.target.value)}
               rows={5}
               maxLength={2000}
+              required
             />
           </div>
 

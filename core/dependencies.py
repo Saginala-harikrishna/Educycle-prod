@@ -50,7 +50,7 @@ def get_current_user(
             SECRET_KEY,
             algorithms=[ALGORITHM],
             options={
-                "require": ["sub", "exp", "iat", "type"],
+                "require": ["sub", "exp", "iat", "type", "ver"],
             },
         )
 
@@ -83,7 +83,7 @@ def get_current_user(
 
     user, college_name = result
 
-    if payload.get("ver", 0) != user.token_version:
+    if payload.get("ver") != user.token_version:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired access token",

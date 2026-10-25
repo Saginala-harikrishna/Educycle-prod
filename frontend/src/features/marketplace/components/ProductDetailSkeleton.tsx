@@ -8,11 +8,9 @@ export default function ProductDetailSkeleton() {
   return (
     <main className="product-detail-page" aria-hidden="true">
       {/* Header bar */}
-      <header className="product-detail-header">
+      <header className="product-detail-header product-detail-header-no-brand">
         {/* back button */}
         <Skeleton variant="circle" width={36} height={36} />
-        {/* brand */}
-        <Skeleton variant="text" width={90} height={14} style={{ justifySelf: 'center' }} />
         {/* header actions */}
         <div
           style={{

@@ -6,19 +6,25 @@ import '../pages/UserPage.css'
  * Skeleton placeholder matching the exact layout of the User Profile page (UserPage).
  * Reference: https://mui.com/material-ui/react-skeleton/
  */
-export default function UserProfileSkeleton() {
+export default function UserProfileSkeleton({ embedded = false }: { embedded?: boolean }) {
   return (
-    <main className="user-page" aria-busy="true" aria-label="Loading profile">
+    <main
+      className={`user-page${embedded ? ' is-marketplace-embedded' : ''}`}
+      aria-busy="true"
+      aria-label="Loading profile"
+    >
       {/* Top Header */}
-      <header className="user-page-header">
-        <span className="user-back-link" style={{ opacity: 0.6 }}>
-          <ArrowBackOutlinedIcon />
-          Back to marketplace
-        </span>
-        <span className="user-page-brand">
-          EduCycle<span>.</span>
-        </span>
-      </header>
+      {!embedded && (
+        <header className="user-page-header">
+          <span className="user-back-link" style={{ opacity: 0.6 }}>
+            <ArrowBackOutlinedIcon />
+            Back to marketplace
+          </span>
+          <span className="user-page-brand">
+            EduCycle<span>.</span>
+          </span>
+        </header>
+      )}
 
       <div className="user-profile-container">
         {/* Page Heading */}

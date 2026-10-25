@@ -9,6 +9,7 @@ import MarketplaceHeader from '../components/MarketplaceHeader'
 import MarketplaceSidebar from '../components/MarketplaceSidebar'
 import CreateListingPage from './CreateListingPage'
 import ListingPage from './ListingPage'
+import UserPage from '../../auth/pages/UserPage'
 import Seo from '../../../components/common/Seo'
 import { listingKeys } from '../api/listingKeys'
 import { apiFetch } from '../../../lib/api'
@@ -204,7 +205,8 @@ export default function MarketplacePage() {
   const location = useLocation()
   const showingMyListings = location.pathname === '/my-listings'
   const showingCreateListing = location.pathname === '/marketplace/create'
-  const showingEmbeddedPage = showingMyListings || showingCreateListing
+  const showingProfile = location.pathname === '/profile'
+  const showingEmbeddedPage = showingMyListings || showingCreateListing || showingProfile
   const {
     data: listings = [],
     isLoading: loadingListings,
@@ -309,6 +311,8 @@ export default function MarketplacePage() {
           title="My Listings"
           noIndex
         />
+      ) : showingProfile ? (
+        <Seo title="My Profile" noIndex />
       ) : showingCreateListing ? (
         <Seo
           title="Create New Listing"
@@ -350,6 +354,8 @@ export default function MarketplacePage() {
 
         {showingMyListings ? (
           <ListingPage embedded />
+        ) : showingProfile ? (
+          <UserPage embedded />
         ) : showingCreateListing ? (
           <CreateListingPage embedded />
         ) : (

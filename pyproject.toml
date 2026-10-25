@@ -17,6 +17,7 @@ dependencies = [
     "jinja2>=3.1.6",
     # 2. Swap 'psycopg2' to 'psycopg2-binary' to skip the compiling step entirely
     "locust>=2.47.0",
+    "pillow>=13.0,<14",
     "psycopg2-binary>=2.9.13",
     "pwdlib[argon2]>=0.3.1",
     "pyjwt>=2.15.1",
@@ -37,3 +38,14 @@ educycle = "educycle:main"
 [build-system]
 requires = ["uv_build>=0.12.16,<0.13.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "pytest>=9.1.1",
+    "pytest-asyncio>=1.4.0",
+    "ruff>=0.17.2",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

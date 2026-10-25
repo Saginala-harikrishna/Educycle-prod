@@ -4,6 +4,7 @@ import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined'
 import ReportGmailerrorredIcon from '@mui/icons-material/ReportGmailerrorred'
 import ShoppingCartOutlinedIcon from '@mui/icons-material/ShoppingCartOutlined'
+import StoreIcon from '@mui/icons-material/Store';
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useCurrentUser } from '../hooks/useCurrentUserName'
 import useCart from '../../cart/hooks/useCart'
@@ -47,6 +48,19 @@ export default function MarketplaceHeader({
 
       <nav className="market-header-actions" aria-label="Marketplace actions">
         <NavLink
+          to="/marketplace"
+          end
+          className={({ isActive }) =>
+            `market-header-action${isActive ? ' is-active' : ''}`
+          }
+          aria-label="Marketplace"
+          title="Marketplace"
+        >
+          <StoreIcon />
+          <span>Marketplace</span>
+        </NavLink>
+
+        <NavLink
           to="/my-listings"
           className={({ isActive }) =>
             `market-header-action my-listings-action${isActive ? ' is-active' : ''}`
@@ -58,6 +72,19 @@ export default function MarketplaceHeader({
           <span>My Listings</span>
         </NavLink>
 
+        
+
+        <NavLink
+          to="/support/tickets"
+          className={({ isActive }) =>
+            `market-header-action${isActive ? ' is-active' : ''}`
+          }
+          aria-label="Support tickets"
+          title="Support tickets"
+        >
+          <ReportGmailerrorredIcon />
+          <span>Support</span>
+        </NavLink>
         <NavLink
           to="/cart"
           className={({ isActive }) =>
@@ -73,19 +100,6 @@ export default function MarketplaceHeader({
           </span>
           <span className="cart-label">Cart</span>
         </NavLink>
-
-        <NavLink
-          to="/support/tickets"
-          className={({ isActive }) =>
-            `market-header-action${isActive ? ' is-active' : ''}`
-          }
-          aria-label="Support tickets"
-          title="Support tickets"
-        >
-          <ReportGmailerrorredIcon />
-          <span>Support</span>
-        </NavLink>
-
         <button
           type="button"
           className="market-profile-button"

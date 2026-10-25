@@ -18,6 +18,14 @@
     "Segoe UI", Arial, sans-serif;
 }
 
+.user-page.is-marketplace-embedded {
+  min-height: 0;
+}
+
+.user-page.is-marketplace-embedded .user-profile-container {
+  padding-top: 36px;
+}
+
 .user-page-header {
   position: sticky;
   top: 0;

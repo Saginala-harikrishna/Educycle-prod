@@ -379,6 +379,7 @@ export default function MyListingDetailPage() {
               }
               disabled={categoriesLoading || Boolean(categoriesError)}
             >
+              {categoriesLoading && <option value="">Loading categories...</option>}
               <option value="">No category</option>
               {listing.category_id &&
                 !categories.some((category) => category.id === listing.category_id) && (

@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from core.request_limits import ListingBodySizeLimitMiddleware
 from routers.auth import router as auth_router
 from routers.colleges import router as colleges_router
 from routers.admin import router as admin_router
@@ -20,6 +21,7 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/openapi.json" if docs_enabled else None,
 )
+app.add_middleware(ListingBodySizeLimitMiddleware)
 
 # Allow the Vercel frontend (and local dev) to call this API with cookies.
 # The ALLOWED_ORIGINS env var should be a comma-separated list of origins.

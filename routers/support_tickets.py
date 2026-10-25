@@ -12,6 +12,7 @@ from schemas.support_tickets import (
     SupportTicketCreate,
     SupportTicketResponse,
 )
+from services.rate_limiter import enforce_rate_limits
 
 
 router = APIRouter(prefix="/support/tickets", tags=["Support Tickets"])
@@ -38,6 +39,11 @@ def create_support_ticket(
     current_user: UserProfile = Depends(require_student),
     db: Session = Depends(get_db),
 ):
+    enforce_rate_limits(
+        db,
+        "support-ticket-create",
+        (str(current_user.id), 5, 3600),
+    )
     ticket = SupportTicket(user_id=current_user.id, **data.model_dump())
     try:
         db.add(ticket)
