@@ -20,6 +20,64 @@ type CreateListingPageProps = {
   embedded?: boolean
 }
 
+type ListingImage = {
+  originalFile: File
+  uploadFile: File
+  previewUrl: string
+}
+
+const MAX_UPLOAD_IMAGE_SIZE = 5 * 1024 * 1024
+const MAX_IMAGE_DIMENSION = 1920
+
+async function compressListingImage(file: File): Promise<File> {
+  const bitmap = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+
+  try {
+    const scale = Math.min(
+      1,
+      MAX_IMAGE_DIMENSION / bitmap.width,
+      MAX_IMAGE_DIMENSION / bitmap.height,
+    )
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+
+    const context = canvas.getContext('2d')
+    if (!context) {
+      throw new Error('Unable to prepare this image. Please try another file.')
+    }
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/webp', 0.82)
+    })
+
+    if (!blob || blob.type !== 'image/webp') {
+      throw new Error('This browser could not convert the image to WebP.')
+    }
+    if (blob.size > MAX_UPLOAD_IMAGE_SIZE) {
+      throw new Error('The optimized image exceeds the 5 MiB upload limit.')
+    }
+
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'listing-image'
+    return new File([blob], `${baseName}.webp`, {
+      type: 'image/webp',
+      lastModified: Date.now(),
+    })
+  } finally {
+    bitmap.close()
+    canvas.width = 0
+    canvas.height = 0
+  }
+}
+
+function formatImageSize(size: number): string {
+  if (size < 1024 * 1024) {
+    return `${Math.max(1, Math.round(size / 1024))} KiB`
+  }
+  return `${(size / (1024 * 1024)).toFixed(1)} MiB`
+}
+
 export default function CreateListingPage({
   embedded = false,
 }: CreateListingPageProps) {
@@ -37,21 +95,18 @@ export default function CreateListingPage({
     'new' | 'like_new' | 'good' | 'fair'
   >('good')
   const [categoryId, setCategoryId] = useState('')
-  const [images, setImages] = useState<(File | null)[]>([
+  const [images, setImages] = useState<(ListingImage | null)[]>([
     null,
     null,
     null,
   ])
-  const [imagePreviews, setImagePreviews] = useState<(string | null)[]>([
-    null,
-    null,
-    null,
-  ])
-  const previewsRef = useRef(imagePreviews)
+  const [processingImages, setProcessingImages] = useState([false, false, false])
+  const previewsRef = useRef<(string | null)[]>([null, null, null])
+  const compressionRequests = useRef([0, 0, 0])
 
   useEffect(() => {
-    previewsRef.current = imagePreviews
-  }, [imagePreviews])
+    previewsRef.current = images.map((image) => image?.previewUrl ?? null)
+  }, [images])
 
   const [imageError, setImageError] = useState('')
   const [submitError, setSubmitError] = useState('')
@@ -59,6 +114,9 @@ export default function CreateListingPage({
 
   useEffect(() => {
     return () => {
+      compressionRequests.current = compressionRequests.current.map(
+        (request) => request + 1,
+      )
       previewsRef.current.forEach((url) => {
         if (url) URL.revokeObjectURL(url)
       })
@@ -107,46 +165,80 @@ export default function CreateListingPage({
     return () => controller.abort()
   }, [])
 
-  function handleImageChange(index: number, file: File | null) {
+  async function handleImageChange(index: number, file: File | null) {
+    const requestId = ++compressionRequests.current[index]
     setImageError('')
 
     if (!file) {
-      setImagePreviews((previous) => {
-        const next = [...previous]
-        if (next[index]) URL.revokeObjectURL(next[index]!)
-        next[index] = null
-        return next
-      })
+      const currentImage = images[index]
+      if (currentImage) URL.revokeObjectURL(currentImage.previewUrl)
       setImages((previous) =>
         previous.map((image, i) => (i === index ? null : image)),
+      )
+      setProcessingImages((previous) =>
+        previous.map((processing, i) => (i === index ? false : processing)),
       )
       return
     }
 
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp']
-    const maxSize = 5 * 1024 * 1024
 
     if (!allowedTypes.includes(file.type)) {
       setImageError('Choose a JPEG, PNG, or WebP image.')
+      setProcessingImages((previous) =>
+        previous.map((processing, i) => (i === index ? false : processing)),
+      )
       return
     }
 
-    if (file.size === 0 || file.size > maxSize) {
-      setImageError('Each image must be non-empty and no larger than 5 MB.')
+    if (file.size === 0) {
+      setImageError('Choose a non-empty image file.')
+      setProcessingImages((previous) =>
+        previous.map((processing, i) => (i === index ? false : processing)),
+      )
       return
     }
 
-    const objectUrl = URL.createObjectURL(file)
-    setImagePreviews((previous) => {
-      const next = [...previous]
-      if (next[index]) URL.revokeObjectURL(next[index]!)
-      next[index] = objectUrl
-      return next
-    })
-
+    const currentImage = images[index]
+    if (currentImage) URL.revokeObjectURL(currentImage.previewUrl)
     setImages((previous) =>
-      previous.map((image, i) => (i === index ? file : image)),
+      previous.map((image, i) => (i === index ? null : image)),
     )
+    setProcessingImages((previous) =>
+      previous.map((processing, i) => (i === index ? true : processing)),
+    )
+
+    try {
+      const uploadFile = await compressListingImage(file)
+      if (compressionRequests.current[index] !== requestId) return
+
+      const previewUrl = URL.createObjectURL(uploadFile)
+      setImages((previous) =>
+        previous.map((image, i) =>
+          i === index
+            ? {
+                originalFile: file,
+                uploadFile,
+                previewUrl,
+              }
+            : image,
+        ),
+      )
+    } catch (error) {
+      if (compressionRequests.current[index] === requestId) {
+        setImageError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to optimize this image. Please try another file.',
+        )
+      }
+    } finally {
+      if (compressionRequests.current[index] === requestId) {
+        setProcessingImages((previous) =>
+          previous.map((processing, i) => (i === index ? false : processing)),
+        )
+      }
+    }
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -158,8 +250,13 @@ export default function CreateListingPage({
       return
     }
 
+    if (processingImages.some(Boolean)) {
+      setImageError('Wait for image optimization to finish before submitting.')
+      return
+    }
+
     const selectedImages = images.filter(
-      (image): image is File => image !== null,
+      (image): image is ListingImage => image !== null,
     )
 
     if (selectedImages.length < 1 || selectedImages.length > 3) {
@@ -181,7 +278,9 @@ export default function CreateListingPage({
     formData.append('listing_type', listingType)
     formData.append('item_condition', condition)
     if (categoryId) formData.append('category_id', categoryId)
-    selectedImages.forEach((image) => formData.append('images', image))
+    selectedImages.forEach((image) =>
+      formData.append('images', image.uploadFile, image.uploadFile.name),
+    )
 
     try {
       const response = await apiFetch('/listings/', {
@@ -403,12 +502,24 @@ export default function CreateListingPage({
                 <h2>Item photos</h2>
                 <p>Add 1–3 clear images of your item.</p>
               </div>
-              <span>{images.filter(Boolean).length}/3 selected</span>
+              <span>
+                {images.filter(Boolean).length +
+                  processingImages.filter(Boolean).length}
+                /3 selected
+              </span>
             </div>
 
             <div className="create-listing-photo-grid">
-              {[0, 1, 2].map((index) => (
-                <div className="create-listing-photo-slot" key={index}>
+              {[0, 1, 2].map((index) => {
+                const image = images[index]
+                const isProcessing = processingImages[index] ?? false
+
+                return (
+                  <div
+                    className="create-listing-photo-slot"
+                    key={index}
+                    aria-busy={isProcessing}
+                  >
                   <input
                     id={`listing-image-${index}`}
                     className="create-listing-file-input"
@@ -424,10 +535,10 @@ export default function CreateListingPage({
                     }}
                   />
 
-                  {imagePreviews[index] ? (
+                  {image ? (
                     <div className="create-listing-photo-preview">
                       <img
-                        src={imagePreviews[index]!}
+                        src={image.previewUrl}
                         alt={`Preview of item photo ${index + 1}`}
                       />
 
@@ -441,8 +552,17 @@ export default function CreateListingPage({
                       </button>
 
                       <span className="create-listing-photo-number">
-                        Photo {index + 1}
+                        Photo {index + 1} ·{' '}
+                        {formatImageSize(image.uploadFile.size)}
                       </span>
+                    </div>
+                  ) : isProcessing ? (
+                    <div className="create-listing-photo-processing" role="status">
+                      <span
+                        className="create-listing-compress-spinner"
+                        aria-hidden="true"
+                      />
+                      <span>Optimizing image...</span>
                     </div>
                   ) : (
                     <label
@@ -456,12 +576,13 @@ export default function CreateListingPage({
                       <span>Choose image</span>
                     </label>
                   )}
-                </div>
-              ))}
+                  </div>
+                )
+              })}
             </div>
 
             <p className="create-listing-photo-hint">
-              JPEG, PNG or WebP · Maximum 5 MB per image.
+              WebP · Maximum 1920 × 1920 px · Target 1–2 MiB · Maximum 5 MiB per image.
             </p>
 
             {imageError && (
@@ -487,7 +608,10 @@ export default function CreateListingPage({
                 isSubmitting ? 'is-uploading' : ''
               }`}
               disabled={
-                isSubmitting || loadingCategories || categories.length === 0
+                isSubmitting ||
+                processingImages.some(Boolean) ||
+                loadingCategories ||
+                categories.length === 0
               }
             >
               {isSubmitting ? (

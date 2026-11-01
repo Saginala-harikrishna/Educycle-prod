@@ -380,6 +380,32 @@
   font-size: 12px;
 }
 
+.create-listing-photo-processing {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1.5px dashed #c9cdd5;
+  border-radius: 10px;
+  background: #f2f5ff;
+  color: #394b78;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.create-listing-compress-spinner {
+  width: 22px;
+  height: 22px;
+  border: 2px solid #d5def6;
+  border-top-color: #3e6ae1;
+  border-radius: 50%;
+  animation: create-listing-spin 0.7s linear infinite;
+}
+
 .create-listing-photo-preview {
   position: relative;
   width: 100%;
@@ -427,6 +453,11 @@
   color: #fff;
   font-size: 12px;
   font-weight: 600;
+}
+
+.create-listing-photo-number small {
+  font-size: 10px;
+  font-weight: 450;
 }
 
 .create-listing-photo-hint {

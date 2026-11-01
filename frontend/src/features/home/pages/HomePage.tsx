@@ -108,7 +108,7 @@ export default function HomePage(): ReactElement {
               </Link>
 
               <Link
-                to="/login"
+                to="/marketplace/create"
                 className="home-button home-button-secondary"
               >
                 List an item

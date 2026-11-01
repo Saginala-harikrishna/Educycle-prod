@@ -46,7 +46,7 @@ Relevant scenarios include password guessing against Argon2 login, OTP guessing/
 - OTP expiry, one-time use, HMAC storage, attempt cap, and resend cooldown in reviewed OTP services.
 - Argon2 password hashing through pwdlib.
 - Explicit credentialed CORS origins and unsafe-request origin guard.
-- Image count and per-file size/MIME checks; Cloudinary allowed-format configuration.
+- Image count and byte-count checks; Pillow-decoded format validation, full image decoding, EXIF orientation normalization, and alpha-preserving re-encoding; Cloudinary allowed-format configuration.
 - Pre-parser listing request body cap, Pillow signature/decoder validation, and pixel-count ceiling.
 - Shared PostgreSQL fixed-window throttles for login, verification/reset OTPs, support-ticket creation, and listing creation. Identifiers are HMACed; source-IP throttling is not enabled in application code because trusted proxy attribution is not configured here.
 - SQLAlchemy parameterized expression construction in reviewed paths.

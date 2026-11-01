@@ -5,7 +5,7 @@ from typing import Any
 
 import cloudinary.uploader
 from fastapi import HTTPException, UploadFile, status
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from starlette.concurrency import run_in_threadpool
 
 # Importing this module configures the Cloudinary SDK.
@@ -13,44 +13,23 @@ from core import cloudinary_config  # noqa: F401
 
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB
 
-ALLOWED_CONTENT_TYPES = {
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-}
-
 ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp"]
 MAX_IMAGE_PIXELS = 25_000_000
-FORMAT_CONTENT_TYPES = {
-    "JPEG": "image/jpeg",
-    "PNG": "image/png",
-    "WEBP": "image/webp",
-}
+SUPPORTED_IMAGE_FORMATS = {"JPEG", "PNG", "WEBP"}
 
 CLOUDINARY_FOLDER = "educycle/listings"
 
 
-def _validate_image_contents(contents: bytes, content_type: str | None) -> None:
-    if content_type not in ALLOWED_CONTENT_TYPES:
-        raise HTTPException(
-            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail="Only JPEG, PNG, and WebP images are allowed.",
-        )
-
+def _prepare_image_contents(contents: bytes) -> bytes:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             with Image.open(io.BytesIO(contents)) as image:
-                detected_content_type = FORMAT_CONTENT_TYPES.get(image.format)
-                if detected_content_type is None:
+                image_format = image.format
+                if image_format not in SUPPORTED_IMAGE_FORMATS:
                     raise HTTPException(
                         status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
                         detail="Only JPEG, PNG, and WebP images are allowed.",
-                    )
-                if detected_content_type != content_type:
-                    raise HTTPException(
-                        status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                        detail="Image content does not match its declared type.",
                     )
                 if image.width * image.height > MAX_IMAGE_PIXELS:
                     raise HTTPException(
@@ -66,6 +45,33 @@ def _validate_image_contents(contents: bytes, content_type: str | None) -> None:
                         detail="Image dimensions exceed the 25-megapixel limit.",
                     )
                 image.load()
+                oriented_image = ImageOps.exif_transpose(image)
+
+                if image_format == "JPEG" and oriented_image.mode not in {
+                    "L",
+                    "RGB",
+                    "CMYK",
+                }:
+                    oriented_image = oriented_image.convert("RGB")
+                elif image_format == "WEBP":
+                    has_transparency = (
+                        "A" in oriented_image.getbands()
+                        or "transparency" in oriented_image.info
+                    )
+                    oriented_image = oriented_image.convert(
+                        "RGBA" if has_transparency else "RGB"
+                    )
+
+                output = io.BytesIO()
+                save_options: dict[str, Any] = {}
+                if image_format == "JPEG":
+                    save_options.update(quality=95, optimize=True)
+                if "icc_profile" in oriented_image.info:
+                    save_options["icc_profile"] = oriented_image.info["icc_profile"]
+                if image_format == "PNG" and "transparency" in oriented_image.info:
+                    save_options["transparency"] = oriented_image.info["transparency"]
+                oriented_image.save(output, format=image_format, **save_options)
+                return output.getvalue()
     except HTTPException:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):
@@ -97,11 +103,12 @@ async def upload_listing_image(file: UploadFile) -> dict[str, Any]:
             detail="Each image must be 5 MB or smaller.",
         )
 
-    await run_in_threadpool(
-        _validate_image_contents,
-        contents,
-        file.content_type,
-    )
+    contents = await run_in_threadpool(_prepare_image_contents, contents)
+    if len(contents) > MAX_IMAGE_SIZE:
+        raise HTTPException(
+            status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+            detail="Each image must be 5 MB or smaller after image processing.",
+        )
 
     try:
         result = await run_in_threadpool(

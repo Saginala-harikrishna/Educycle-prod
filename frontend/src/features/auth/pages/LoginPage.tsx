@@ -29,12 +29,17 @@ type LocationState = {
   registered?: boolean
   email?: string
   passwordReset?: boolean
+  from?: string
 } | null
 
 export default function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const fromRegister = (location.state as LocationState) ?? null
+  const returnTo = fromRegister?.from?.startsWith('/') &&
+    !fromRegister.from.startsWith('//')
+    ? fromRegister.from
+    : '/marketplace'
 
   const [email, setEmail] = useState(fromRegister?.email ?? '')
   const [password, setPassword] = useState('')
@@ -101,7 +106,7 @@ export default function LoginPage() {
         exact: true,
       })
       queryClient.setQueryData(currentUserQueryKey, result.user)
-      navigate('/marketplace', { replace: true })
+      navigate(returnTo, { replace: true })
     } catch (err) {
       setError(
         err instanceof Error

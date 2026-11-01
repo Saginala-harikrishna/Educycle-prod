@@ -46,12 +46,32 @@ class OversizedImageStub:
 
 
 @pytest.mark.asyncio
-async def test_image_bytes_are_decoded_before_cloudinary_upload():
+async def test_image_format_is_detected_from_bytes_not_browser_mime():
     image_bytes = make_png()
     file = StarletteUploadFile(
         io.BytesIO(image_bytes),
         filename="item.png",
         headers={"content-type": "image/jpeg"},
+    )
+    with patch(
+        "services.cloudinary_service.cloudinary.uploader.upload",
+        return_value={"secure_url": "https://example.test/item.png", "public_id": "item"},
+    ) as upload:
+        await upload_listing_image(file)
+
+    uploaded_bytes = upload.call_args.args[0].getvalue()
+    with Image.open(io.BytesIO(uploaded_bytes)) as uploaded_image:
+        assert uploaded_image.format == "PNG"
+
+
+@pytest.mark.asyncio
+async def test_unsupported_actual_image_format_is_rejected():
+    output = io.BytesIO()
+    Image.new("RGB", (20, 20)).save(output, format="GIF")
+    file = StarletteUploadFile(
+        io.BytesIO(output.getvalue()),
+        filename="item.gif",
+        headers={"content-type": "image/png"},
     )
     with (
         patch("services.cloudinary_service.cloudinary.uploader.upload") as upload,
@@ -60,6 +80,54 @@ async def test_image_bytes_are_decoded_before_cloudinary_upload():
         await upload_listing_image(file)
     assert error.value.status_code == 415
     upload.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_exif_orientation_is_applied_before_cloudinary_upload():
+    output = io.BytesIO()
+    source_image = Image.new("RGB", (20, 10), color=(50, 120, 80))
+    exif = source_image.getexif()
+    exif[274] = 6
+    source_image.save(output, format="JPEG", exif=exif)
+    file = StarletteUploadFile(
+        io.BytesIO(output.getvalue()),
+        filename="rotated.jpg",
+        headers={"content-type": "image/jpeg"},
+    )
+    with patch(
+        "services.cloudinary_service.cloudinary.uploader.upload",
+        return_value={"secure_url": "https://example.test/rotated.jpg", "public_id": "rotated"},
+    ) as upload:
+        await upload_listing_image(file)
+
+    uploaded_bytes = upload.call_args.args[0].getvalue()
+    with Image.open(io.BytesIO(uploaded_bytes)) as uploaded_image:
+        assert uploaded_image.size == (10, 20)
+        assert uploaded_image.getexif().get(274) is None
+
+
+@pytest.mark.asyncio
+async def test_png_transparency_is_preserved_before_cloudinary_upload():
+    output = io.BytesIO()
+    Image.new("RGBA", (20, 20), color=(50, 120, 80, 40)).save(
+        output,
+        format="PNG",
+    )
+    file = StarletteUploadFile(
+        io.BytesIO(output.getvalue()),
+        filename="transparent.png",
+        headers={"content-type": "image/png"},
+    )
+    with patch(
+        "services.cloudinary_service.cloudinary.uploader.upload",
+        return_value={"secure_url": "https://example.test/transparent.png", "public_id": "transparent"},
+    ) as upload:
+        await upload_listing_image(file)
+
+    uploaded_bytes = upload.call_args.args[0].getvalue()
+    with Image.open(io.BytesIO(uploaded_bytes)) as uploaded_image:
+        assert uploaded_image.mode == "RGBA"
+        assert uploaded_image.getpixel((0, 0))[3] == 40
 
 
 @pytest.mark.asyncio
