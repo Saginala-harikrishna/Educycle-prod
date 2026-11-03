@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import DeleteIcon from '@mui/icons-material/Delete'
+import { responsiveCloudinarySources } from '../../../lib/cloudinaryImages'
 import type { CartItem as CartItemType } from '../types/cart'
 
 type CartItemProps = {
@@ -20,8 +21,11 @@ export default function CartItem({ item, removing, onRemove }: CartItemProps) {
       <div className="cart-item-image">
         {image ? (
           <img
-            src={image.image_url}
+            {...responsiveCloudinarySources(image.image_url, [400, 800])}
+            sizes="112px"
             alt={listing.title}
+            width={800}
+            height={800}
             loading="lazy"
             decoding="async"
           />

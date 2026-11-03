@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import MarketplaceHeader from '../../marketplace/components/MarketplaceHeader'
 import Seo from '../../../components/common/Seo'
@@ -9,6 +10,8 @@ import type {
   SupportTicket,
   TicketCategory,
 } from '../types/supportTicket'
+import { queryKeys } from '../../../lib/queryKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 import './SupportTicketsPage.css'
 
 const categories: { value: TicketCategory; label: string }[] = [
@@ -29,10 +32,14 @@ function formatDate(value: string) {
 
 export default function SupportTicketsPage() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const ticketsQuery = useQuery<SupportTicket[]>({
+    queryKey: queryKeys.support.mine,
+    queryFn: ({ signal }) => supportTicketsApi.getMine(signal),
+  })
   const [search, setSearch] = useState('')
-  const [tickets, setTickets] = useState<SupportTicket[]>([])
-  const [loading, setLoading] = useState(true)
-  const [submitting, setSubmitting] = useState(false)
+  const tickets = ticketsQuery.data ?? []
+  const loading = ticketsQuery.isLoading
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [form, setForm] = useState<CreateSupportTicket>({
@@ -41,20 +48,17 @@ export default function SupportTicketsPage() {
     description: '',
   })
 
-  useEffect(() => {
-    let active = true
-    supportTicketsApi.getMine()
-      .then((results) => {
-        if (active) setTickets(results)
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load tickets.')
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => { active = false }
-  }, [])
+  const createMutation = useMutation({
+    mutationFn: supportTicketsApi.create,
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (created, _variables, context) => {
+      if (!context || !isCurrentSession(context.sessionGeneration)) return
+      queryClient.setQueryData<SupportTicket[]>(queryKeys.support.mine, (current = []) =>
+        [created, ...current.filter((ticket) => ticket.id !== created.id)],
+      )
+      queryClient.setQueryData(queryKeys.support.ticket(created.id), created)
+    },
+  })
 
   const visibleTickets = tickets.filter((ticket) =>
     `${ticket.ticket_number} ${ticket.subject} ${ticket.category} ${ticket.status}`
@@ -64,20 +68,18 @@ export default function SupportTicketsPage() {
 
   async function submitTicket(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitting(true)
     setError('')
     setNotice('')
     try {
-      const created = await supportTicketsApi.create(form)
-      setTickets((current) => [created, ...current])
+      const created = await createMutation.mutateAsync(form)
       setForm({ subject: '', category: 'other', description: '' })
       navigate(`/support/tickets/${created.id}`)
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to submit ticket.')
-    } finally {
-      setSubmitting(false)
     }
   }
+
+  const visibleError = error || (ticketsQuery.error instanceof Error ? ticketsQuery.error.message : '')
 
   return (
     <div className="support-page-shell">
@@ -102,7 +104,7 @@ export default function SupportTicketsPage() {
           </span>
         </header>
 
-        {error && <p className="support-message is-error" role="alert">{error}</p>}
+        {visibleError && <p className="support-message is-error" role="alert">{visibleError}</p>}
         {notice && <p className="support-message is-success" role="status">{notice}</p>}
 
         <div className="support-workspace">
@@ -164,11 +166,11 @@ export default function SupportTicketsPage() {
 
               <div className="support-actions">
                 <button
-                  className={`support-submit${submitting ? ' is-uploading' : ''}`}
+                  className={`support-submit${createMutation.isPending ? ' is-uploading' : ''}`}
                   type="submit"
-                  disabled={submitting}
+                  disabled={createMutation.isPending}
                 >
-                  {submitting ? (
+                  {createMutation.isPending ? (
                     <>
                       <span className="support-spinner" aria-hidden="true" />
                       Submitting...

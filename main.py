@@ -5,15 +5,25 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+from core.config import engine
+from core.logging_config import configure_logging
 from core.request_limits import ListingBodySizeLimitMiddleware
-from routers.auth import router as auth_router
-from routers.colleges import router as colleges_router
+from core.request_logging import RequestLoggingMiddleware
+from db.observability import instrument_engine
 from routers.admin import router as admin_router
+from routers.auth import router as auth_router
+from routers.carts import router as carts_router
+from routers.categories import router as categories_router
+from routers.colleges import router as colleges_router
 from routers.listings import router as listings_router
 from routers.pages import router as pages_router
-from routers.categories import router as categories_router
-from routers.carts import router as carts_router
+from routers.observability import router as observability_router
 from routers.support_tickets import router as support_tickets_router
+
+configure_logging()
+instrument_engine(engine)
+
 docs_enabled = os.getenv("ENABLE_API_DOCS", "false").strip().lower() == "true"
 app = FastAPI(
     title="EduCycle API",
@@ -36,7 +46,8 @@ app.add_middleware(
     allow_origins=allow_origins,
     allow_credentials=True,      # required so cookies are forwarded
     allow_methods=["GET", "HEAD", "POST", "PATCH", "PUT", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["X-Request-ID"],
 )
 
 
@@ -65,6 +76,9 @@ async def apply_security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     return response
 
+
+app.add_middleware(RequestLoggingMiddleware)
+
 BASE_DIR = Path(__file__).resolve().parent
 app.mount(
 	"/static",
@@ -75,6 +89,7 @@ app.mount(
 app.include_router(auth_router)
 app.include_router(colleges_router)
 app.include_router(admin_router)
+app.include_router(observability_router)
 app.include_router(listings_router)
 app.include_router(pages_router)
 app.include_router(categories_router)

@@ -1,6 +1,10 @@
 import { useState, useRef, type TouchEvent } from 'react'
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew'
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos'
+import {
+  imageLoadingAttributes,
+  responsiveCloudinarySources,
+} from '../../../lib/cloudinaryImages'
 import type { ListingImage } from '../types/listingDetail'
 
 type ProductImageGalleryProps = {
@@ -61,22 +65,33 @@ export default function ProductImageGallery({
             }}
             aria-live="polite"
           >
-            {images.map((image, index) => (
-              <div
-                className="product-gallery-slide"
-                key={image.id}
-                style={{ flexBasis: `${100 / images.length}%` }}
-              >
-                <img
-                  src={image.image_url}
-                  alt={`${title}, image ${index + 1} of ${images.length}`}
-                  loading={index === 0 ? 'eager' : 'lazy'}
-                  onError={(event) => {
-                    event.currentTarget.style.visibility = 'hidden'
-                  }}
-                />
-              </div>
-            ))}
+            {images.map((image, index) => {
+              const imageSources = responsiveCloudinarySources(
+                image.image_url,
+                [400, 800, 1200],
+              )
+              const imageLoading = imageLoadingAttributes(index === 0)
+
+              return (
+                <div
+                  className="product-gallery-slide"
+                  key={image.id}
+                  style={{ flexBasis: `${100 / images.length}%` }}
+                >
+                  <img
+                    {...imageSources}
+                    sizes="(max-width: 720px) calc(100vw - 32px), (max-width: 1000px) 55vw, (max-width: 1600px) 60vw, 900px"
+                    alt={`${title}, image ${index + 1} of ${images.length}`}
+                    width={1200}
+                    height={900}
+                    {...imageLoading}
+                    onError={(event) => {
+                      event.currentTarget.style.visibility = 'hidden'
+                    }}
+                  />
+                </div>
+              )
+            })}
           </div>
         ) : (
           <div className="product-image-placeholder">No image available</div>

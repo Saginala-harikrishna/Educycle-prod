@@ -2,6 +2,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from core.logging_config import timed_stage
 from core.security import hash_password, verify_password
 from models.users import User
 from models.college import College
@@ -48,19 +49,20 @@ def authenticate_user(
     statement = select(User).where(
         User.email == str(data.email)
     )
-    user = db.scalar(statement)
+    with timed_stage("login.user_lookup"):
+        user = db.scalar(statement)
 
     if not user:
         return None
 
-    if not verify_password(
-        data.password,
-        user.password_hash,
-    ):
+    with timed_stage("login.password_verify"):
+        password_valid = verify_password(data.password, user.password_hash)
+    if not password_valid:
         return None
 
     # Reject suspended or deactivated accounts.
-    if user.status != "active":
-        return None
+    with timed_stage("login.account_status"):
+        if user.status != "active":
+            return None
 
     return user

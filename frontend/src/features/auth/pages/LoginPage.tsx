@@ -1,5 +1,5 @@
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Button,
@@ -10,6 +10,10 @@ import {
 import { apiFetch } from '../../../lib/api'
 import { currentUserQueryKey } from '../../../lib/currentUser'
 import { queryClient } from '../../../lib/queryClient'
+import {
+  clearSessionCache,
+  resetSessionQueryCache,
+} from '../../../lib/sessionCache'
 import Seo from '../../../components/common/Seo'
 import AuthLayout from './AuthLayout'
 import { getErrorMessage, readResponse } from './authUtils'
@@ -45,6 +49,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [rememberMe, setRememberMe] = useState(false)
   const [loading, setLoading] = useState(false)
+  const loginInFlight = useRef(false)
   const [error, setError] = useState('')
   const [forgotMode, setForgotMode] = useState(false)
   const [resetCodeSent, setResetCodeSent] = useState(false)
@@ -69,10 +74,13 @@ export default function LoginPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (loginInFlight.current) return
+    loginInFlight.current = true
     setError('')
     setLoading(true)
 
     try {
+      await resetSessionQueryCache(queryClient)
       const response = await apiFetch('/auth/login', {
         method: 'POST',
         headers: {
@@ -101,19 +109,18 @@ export default function LoginPage() {
         throw new Error('Login response did not contain user information.')
       }
 
-      await queryClient.cancelQueries({
-        queryKey: currentUserQueryKey,
-        exact: true,
-      })
+      await clearSessionCache(queryClient)
       queryClient.setQueryData(currentUserQueryKey, result.user)
       navigate(returnTo, { replace: true })
     } catch (err) {
+      await clearSessionCache(queryClient)
       setError(
         err instanceof Error
           ? err.message
           : 'Unable to connect to EduCycle. Please try again.',
       )
     } finally {
+      loginInFlight.current = false
       setLoading(false)
     }
   }
@@ -440,8 +447,14 @@ export default function LoginPage() {
                 type="submit"
                 className="auth-primary-btn auth-submit-button"
                 disabled={loading}
+                aria-busy={loading}
               >
-                {loading ? 'Signing in…' : 'Sign in'}
+                {loading ? (
+                  <span className="auth-submit-content">
+                    <span className="auth-submit-spinner" aria-hidden="true" />
+                    <span>Signing in...</span>
+                  </span>
+                ) : 'Sign in'}
               </Button>
             </>
           )}

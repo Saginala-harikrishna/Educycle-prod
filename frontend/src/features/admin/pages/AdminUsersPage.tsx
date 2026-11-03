@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
@@ -7,23 +8,32 @@ import AdminStatusBadge from '../components/AdminStatusBadge'
 import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminUser } from '../types/admin'
+import { queryKeys } from '../../../lib/queryKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<AdminUser[]>([])
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState('')
+  const queryClient = useQueryClient()
+  const usersQuery = useQuery<AdminUser[]>({
+    queryKey: queryKeys.admin.users,
+    queryFn: ({ signal }) => adminApi.getUsers(signal),
+  })
+  const users = usersQuery.data ?? []
+  const loading = usersQuery.isLoading
+  const fetchError = usersQuery.error instanceof Error ? usersQuery.error.message : ''
   const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<AdminUser | null>(null)
-  const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    adminApi.getUsers().then((data) => { if (active) setUsers(data) })
-      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load users.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+  const updateMutation = useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      adminApi.updateUserStatus(id, status),
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (updated, _variables, context) => {
+      if (!context || !isCurrentSession(context.sessionGeneration)) return
+      queryClient.setQueryData<AdminUser[]>(queryKeys.admin.users, (current = []) =>
+        current.map((user) => user.id === updated.id ? updated : user),
+      )
+    },
+  })
 
   const filtered = users.filter((user) =>
     `${user.full_name} ${user.email} ${user.college_name ?? ''} ${user.role} ${user.status}`.toLowerCase().includes(search.toLowerCase().trim()),
@@ -31,17 +41,13 @@ export default function AdminUsersPage() {
 
   async function updateStatus() {
     if (!selected) return
-    setSaving(true)
     setActionError('')
     const nextStatus = selected.status === 'active' ? 'suspended' : 'active'
     try {
-      const updated = await adminApi.updateUserStatus(selected.id, nextStatus)
-      setUsers((current) => current.map((user) => user.id === updated.id ? updated : user))
+      await updateMutation.mutateAsync({ id: selected.id, status: nextStatus })
       setSelected(null)
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to update user.')
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -70,7 +76,7 @@ export default function AdminUsersPage() {
         title={selected?.status === 'active' ? 'Suspend this account?' : 'Reactivate this account?'}
         message={selected ? `${selected.full_name} will ${selected.status === 'active' ? 'lose' : 'regain'} access to the marketplace.` : ''}
         confirmLabel={selected?.status === 'active' ? 'Suspend account' : 'Reactivate account'}
-        busy={saving}
+        busy={updateMutation.isPending}
         onCancel={() => setSelected(null)}
         onConfirm={() => void updateStatus()}
       />

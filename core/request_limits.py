@@ -1,8 +1,10 @@
-import tempfile
-
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 MAX_LISTING_REQUEST_BODY_SIZE = 16 * 1024 * 1024
+
+
+class _ListingBodyTooLarge(Exception):
+    pass
 
 
 class ListingBodySizeLimitMiddleware:
@@ -49,49 +51,25 @@ class ListingBodySizeLimitMiddleware:
                 )
                 return
 
-        body_file = tempfile.SpooledTemporaryFile(max_size=1024 * 1024)  # noqa: SIM115
         body_size = 0
-        while True:
+
+        async def limited_receive() -> Message:
+            nonlocal body_size
             message = await receive()
-            if message["type"] == "http.disconnect":
-                body_file.close()
-                return
-            chunk = message.get("body", b"")
-            body_size += len(chunk)
-            if body_size > MAX_LISTING_REQUEST_BODY_SIZE:
-                body_file.close()
-                await self._reject(
-                    send,
-                    413,
-                    "Listing request body exceeds the 16 MiB limit.",
-                )
-                return
-            body_file.write(chunk)
-            if not message.get("more_body", False):
-                break
-
-        body_file.seek(0)
-        body_complete = False
-
-        async def replay_receive() -> Message:
-            nonlocal body_complete
-            if body_complete:
-                return await receive()
-            chunk = body_file.read(64 * 1024)
-            more_body = body_file.tell() < body_size
-            if not more_body:
-                body_complete = True
-                body_file.close()
-            return {
-                "type": "http.request",
-                "body": chunk,
-                "more_body": more_body,
-            }
+            if message["type"] == "http.request":
+                body_size += len(message.get("body", b""))
+                if body_size > MAX_LISTING_REQUEST_BODY_SIZE:
+                    raise _ListingBodyTooLarge
+            return message
 
         try:
-            await self.app(scope, replay_receive, send)
-        finally:
-            body_file.close()
+            await self.app(scope, limited_receive, send)
+        except _ListingBodyTooLarge:
+            await self._reject(
+                send,
+                413,
+                "Listing request body exceeds the 16 MiB limit.",
+            )
 
     @staticmethod
     async def _reject(send: Send, status_code: int, detail: str) -> None:

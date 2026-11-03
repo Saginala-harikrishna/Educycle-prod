@@ -10,10 +10,12 @@ authors = [
 requires-python = ">=3.13"
 dependencies = [
     "aiosmtplib>=5.1.3",
+    "alembic>=1.13,<2",
     "cloudinary>=1.46.3",
     "dotenv>=0.9.9",
     "email-validator>=2.3.0",
     "fastapi>=0.143.0",
+    "google-auth[requests]>=2.0,<3",
     "jinja2>=3.1.6",
     # 2. Swap 'psycopg2' to 'psycopg2-binary' to skip the compiling step entirely
     "locust>=2.47.0",

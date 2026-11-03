@@ -19,6 +19,7 @@ import { useCurrentUser } from '../../marketplace/hooks/useCurrentUserName'
 import Seo from '../../../components/common/Seo'
 import UserProfileSkeleton from '../components/UserProfileSkeleton'
 import { listingKeys } from '../../marketplace/api/listingKeys'
+import { clearSessionCache, getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 import './UserPage.css'
 
 type UserProfile = {
@@ -74,6 +75,7 @@ export default function UserPage({ embedded = false }: UserPageProps) {
     setSavingTelegram(true)
     setTelegramError('')
     setTelegramSaved(false)
+    const sessionGeneration = getSessionGeneration()
 
     try {
       const response = await apiFetch('/auth/me', {
@@ -92,6 +94,7 @@ export default function UserPage({ embedded = false }: UserPageProps) {
       }
 
       const profile = (await response.json()) as UserProfile
+      if (!isCurrentSession(sessionGeneration)) return
       queryClient.setQueryData(currentUserQueryKey, profile)
       setTelegramDraft((profile.telegram_username ?? '').replace(/^@/, ''))
       setEditingTelegram(false)
@@ -122,8 +125,8 @@ export default function UserPage({ embedded = false }: UserPageProps) {
         throw new Error('Logout failed. Please try again.')
       }
 
+      await clearSessionCache(queryClient)
       queryClient.setQueryData(currentUserQueryKey, null)
-      queryClient.removeQueries({ queryKey: ['cart'] })
       navigate('/login', { replace: true })
     } catch (err) {
       setLogoutError(

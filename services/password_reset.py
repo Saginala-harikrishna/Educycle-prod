@@ -1,6 +1,5 @@
 import hashlib
 import hmac
-import logging
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
@@ -13,11 +12,9 @@ from core.security import hash_password
 from models.password_reset_otp import PasswordResetOTP
 from models.users import User
 
-
 OTP_TTL_MINUTES = 5
 OTP_RESEND_COOLDOWN_SECONDS = 60
 OTP_MAX_ATTEMPTS = 5
-logger = logging.getLogger(__name__)
 
 
 def _now() -> datetime:
@@ -85,7 +82,6 @@ async def issue_password_reset_otp(db: Session, email: str) -> None:
             db.commit()
         except Exception:
             db.rollback()
-        logger.exception("Failed to deliver password reset code")
 
 
 def reset_password(

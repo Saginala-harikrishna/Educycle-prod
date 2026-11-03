@@ -1,5 +1,6 @@
 
 import logging
+import time
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Sequence
@@ -12,15 +13,15 @@ from sqlalchemy.orm import Session, selectinload
 from starlette.concurrency import run_in_threadpool
 
 from core import cloudinary_config  # noqa: F401
+from core.logging_config import error_category
 from models.category import Category
 from models.college import College
 from models.listing import Listing
 from models.listing_image import ListingImage
 from models.users import User
 from schemas.auth import UserProfile
-from schemas.listings import ListingCreate, ListingUpdate
+from schemas.listings import ListingCreate, ListingResponse, ListingUpdate
 from services.cloudinary_service import upload_listing_image
-
 
 logger = logging.getLogger(__name__)
 
@@ -28,58 +29,69 @@ MAX_LISTING_IMAGES = 3
 MIN_LISTING_IMAGES = 1
 
 
-async def create_listing(
+async def _destroy_cloudinary_image(storage_key: str) -> bool:
+    started = time.perf_counter()
+    try:
+        await run_in_threadpool(
+            cloudinary.uploader.destroy,
+            storage_key,
+            resource_type="image",
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.error(
+            "cloudinary_operation_failed",
+            extra={
+                "event": "cloudinary_operation",
+                "operation": "delete",
+                "outcome": "failure",
+                "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+                "error_category": error_category(exc),
+            },
+        )
+        return False
+    logger.info(
+        "cloudinary_operation_succeeded",
+        extra={
+            "event": "cloudinary_operation",
+            "operation": "delete",
+            "outcome": "success",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+        },
+    )
+    return True
+
+
+def _validate_listing_references(
     db: Session,
     seller: UserProfile,
     listing_data: ListingCreate,
-    images: Sequence[UploadFile],
-) -> Listing:
-    """Create a listing and store its images in Cloudinary."""
-
-    uploaded_images: list[dict] = []
-
-    # 1. Validate the number of images before uploading anything.
-    if not MIN_LISTING_IMAGES <= len(images) <= MAX_LISTING_IMAGES:
-        raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-            detail="A listing must contain between 1 and 3 images.",
-        )
-
-    # 2. The seller must have a college associated with their profile.
-    if seller.college_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Add a college to your profile before creating a listing.",
-        )
-
+) -> None:
     try:
         college = db.get(College, seller.college_id)
-
         if college is None:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Your associated college could not be found.",
             )
 
-        # 3. Validate the category if one was supplied.
         if listing_data.category_id is not None:
             category = db.get(Category, listing_data.category_id)
-
             if category is None or not category.is_active:
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="The selected category does not exist or is inactive.",
                 )
+    finally:
+        db.rollback()
 
-                # Release the read transaction before waiting on remote image uploads.
-                db.rollback()
 
-        # 4. Upload images to Cloudinary.
-        for image in images:
-            result = await upload_listing_image(image)
-            uploaded_images.append(result)
-
-        # 5. Create the listing using trusted server-side identity.
+def _persist_listing(
+    db: Session,
+    seller: UserProfile,
+    listing_data: ListingCreate,
+    uploaded_images: Sequence[dict],
+) -> ListingResponse:
+    try:
         listing = Listing(
             seller_id=seller.id,
             college_id=seller.college_id,
@@ -91,47 +103,101 @@ async def create_listing(
             item_condition=listing_data.item_condition,
             status="active",
         )
-
         db.add(listing)
-        db.flush()  # Generate the listing ID before adding image records.
+        db.flush()
 
-        # 6. Store each Cloudinary URL and storage key in PostgreSQL.
         for index, image_result in enumerate(uploaded_images, start=1):
-            listing_image = ListingImage(
-                listing_id=listing.id,
-                image_url=image_result["image_url"],
-                storage_key=image_result["storage_key"],
-                sort_order=index,
+            db.add(
+                ListingImage(
+                    listing_id=listing.id,
+                    image_url=image_result["image_url"],
+                    storage_key=image_result["storage_key"],
+                    sort_order=index,
+                )
             )
-            db.add(listing_image)
 
-        # 7. Commit the listing and all its image records together.
+        db.flush()
+        persisted_listing = db.scalar(
+            select(Listing)
+            .options(
+                selectinload(Listing.images),
+                selectinload(Listing.seller),
+                selectinload(Listing.college),
+                selectinload(Listing.category),
+            )
+            .where(Listing.id == listing.id)
+        )
+        if persisted_listing is None:
+            raise RuntimeError("Persisted listing could not be loaded.")
+
+        response = ListingResponse.model_validate(persisted_listing)
         db.commit()
-        db.refresh(listing)
-
-        # Load the images for the response.
-        _ = listing.images
-
-        return listing
-
+        return response
     except Exception:
         db.rollback()
+        raise
 
-        # PostgreSQL and Cloudinary do not share a transaction.
-        # Remove uploaded assets if the database operation fails.
+
+async def create_listing(
+    db: Session,
+    seller: UserProfile,
+    listing_data: ListingCreate,
+    images: Sequence[UploadFile],
+) -> ListingResponse:
+    """Validate, upload sequentially, then persist listing and image references."""
+    uploaded_images: list[dict] = []
+    try:
+        if not MIN_LISTING_IMAGES <= len(images) <= MAX_LISTING_IMAGES:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="A listing must contain between 1 and 3 images.",
+            )
+
+        if seller.college_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Add a college to your profile before creating a listing.",
+            )
+
+        await run_in_threadpool(
+            _validate_listing_references,
+            db,
+            seller,
+            listing_data,
+        )
+
+        for image in images:
+            uploaded_images.append(await upload_listing_image(image))
+
+        return await run_in_threadpool(
+            _persist_listing,
+            db,
+            seller,
+            listing_data,
+            uploaded_images,
+        )
+    except BaseException:
         for image_result in uploaded_images:
-            try:
-                await run_in_threadpool(
-                    cloudinary.uploader.destroy,
-                    image_result["storage_key"],
-                    resource_type="image",
-                )
-            except Exception:
-                logger.exception(
-                    "Could not clean up Cloudinary asset after listing failure."
-                )
+            await _destroy_cloudinary_image(image_result["storage_key"])
 
         raise
+    finally:
+        for image in images:
+            close = getattr(image, "close", None)
+            if close is None:
+                continue
+            try:
+                await close()
+            except Exception as exc:
+                logger.warning(
+                    "uploaded_file_cleanup_failed",
+                    extra={
+                        "event": "file_cleanup",
+                        "operation": "upload_file_close",
+                        "outcome": "failure",
+                        "error_category": error_category(exc),
+                    },
+                )
 
 
 def get_listings(

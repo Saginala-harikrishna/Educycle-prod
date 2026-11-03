@@ -8,13 +8,14 @@ from fastapi import (
     File,
     Form,
     HTTPException,
-    UploadFile,
     Query,
     Response,
+    UploadFile,
     status,
 )
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
+from starlette.concurrency import run_in_threadpool
 
 from core.dependencies import get_current_user
 from db.dependencies import get_db
@@ -36,7 +37,6 @@ from services.listing_services import (
     update_listing,
 )
 from services.rate_limiter import enforce_rate_limits
-
 
 router = APIRouter(
     prefix="/listings",
@@ -60,7 +60,8 @@ async def create_listing_endpoint(
     db: Session = Depends(get_db),
     current_user: UserProfile = Depends(get_current_user),
 ):
-    enforce_rate_limits(
+    await run_in_threadpool(
+        enforce_rate_limits,
         db,
         "listing-create",
         (str(current_user.id), 10, 3600),

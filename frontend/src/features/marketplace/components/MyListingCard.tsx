@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { responsiveCloudinarySources } from '../../../lib/cloudinaryImages'
 
 export type MyListingImage = {
   id: string
@@ -57,8 +58,11 @@ export default function MyListingCard({ listing }: MyListingCardProps) {
       <div className="my-listing-image">
         {firstImage ? (
           <img
-            src={firstImage.image_url}
+            {...responsiveCloudinarySources(firstImage.image_url, [400, 800])}
+            sizes="(max-width: 600px) 100vw, 340px"
             alt={listing.title}
+            width={800}
+            height={533}
             loading="lazy"
             decoding="async"
           />

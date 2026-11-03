@@ -3,20 +3,28 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder'
 import FavoriteIcon from '@mui/icons-material/Favorite'
 import LocationOnOutlinedIcon from '@mui/icons-material/LocationOnOutlined'
 import { useNavigate } from 'react-router-dom'
+import {
+  imageLoadingAttributes,
+  responsiveCloudinarySources,
+} from '../../../lib/cloudinaryImages'
 import type { Listing } from './MarketplaceContent'
 
 type MarketplaceListingCardProps = {
   listing: Listing
   isFavorite: boolean
+  isPriority?: boolean
   onToggleFavorite: (id: string) => void
 }
 
 export default function MarketplaceListingCard({
   listing,
   isFavorite,
+  isPriority = false,
   onToggleFavorite,
 }: MarketplaceListingCardProps) {
   const navigate = useNavigate()
+  const imageSources = responsiveCloudinarySources(listing.image, [400, 800])
+  const imageLoading = imageLoadingAttributes(isPriority)
 
   function openListing() {
     navigate(`/marketplace/${listing.id}`)
@@ -36,10 +44,12 @@ export default function MarketplaceListingCard({
       >
         {listing.image && (
           <img
-            src={listing.image}
+            {...imageSources}
+            sizes="(max-width: 380px) calc(100vw - 20px), (max-width: 580px) calc((100vw - 34px) / 2), (max-width: 850px) calc((100vw - 253px) / 2), (max-width: 1250px) calc((100vw - 322px) / 3), (max-width: 1800px) calc((100vw - 402px) / 4), 350px"
             alt={listing.title}
-            loading="lazy"
-            decoding="async"
+            width={800}
+            height={533}
+            {...imageLoading}
           />
         )}
 

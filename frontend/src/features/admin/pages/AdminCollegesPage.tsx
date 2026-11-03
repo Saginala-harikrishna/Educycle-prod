@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
@@ -6,56 +7,63 @@ import AdminSearchBar from '../components/AdminSearchBar'
 import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminCollege } from '../types/admin'
+import { queryKeys } from '../../../lib/queryKeys'
 
 export default function AdminCollegesPage() {
-  const [colleges, setColleges] = useState<AdminCollege[]>([])
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState('')
+  const queryClient = useQueryClient()
+  const collegesQuery = useQuery<AdminCollege[]>({
+    queryKey: queryKeys.reference.colleges,
+    queryFn: ({ signal }) => adminApi.getColleges(signal),
+    staleTime: 5 * 60 * 1000,
+  })
+  const colleges = collegesQuery.data ?? []
+  const loading = collegesQuery.isLoading
+  const fetchError = collegesQuery.error instanceof Error
+    ? collegesQuery.error.message
+    : ''
   const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [name, setName] = useState('')
   const [shortName, setShortName] = useState('')
   const [city, setCity] = useState('')
   const [state, setState] = useState('')
-  const [saving, setSaving] = useState(false)
   const [selectedCollege, setSelectedCollege] = useState<AdminCollege | null>(null)
-  const [deleting, setDeleting] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    adminApi.getColleges().then((data) => { if (active) setColleges(data) })
-      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load colleges.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+  const createMutation = useMutation({
+    mutationFn: adminApi.createCollege,
+    onSuccess: (created) => {
+      queryClient.setQueryData<AdminCollege[]>(queryKeys.reference.colleges, (current = []) =>
+        [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
+      )
+    },
+  })
+  const deleteMutation = useMutation({
+    mutationFn: adminApi.deleteCollege,
+    onSuccess: (_result, id) => {
+      queryClient.setQueryData<AdminCollege[]>(queryKeys.reference.colleges, (current = []) =>
+        current.filter((college) => college.id !== id),
+      )
+    },
+  })
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSaving(true)
     setActionError('')
     try {
-      const created = await adminApi.createCollege({ name: name.trim(), short_name: shortName.trim() || null, city: city.trim(), state: state.trim() })
-      setColleges((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)))
+      await createMutation.mutateAsync({ name: name.trim(), short_name: shortName.trim() || null, city: city.trim(), state: state.trim() })
       setName(''); setShortName(''); setCity(''); setState('')
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to create college.')
-    } finally {
-      setSaving(false)
     }
   }
 
   async function handleDeleteCollege() {
     if (!selectedCollege) return
-    setDeleting(true)
     setActionError('')
     try {
-      await adminApi.deleteCollege(selectedCollege.id)
-      setColleges((current) => current.filter((c) => c.id !== selectedCollege.id))
+      await deleteMutation.mutateAsync(selectedCollege.id)
       setSelectedCollege(null)
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to delete college.')
-    } finally {
-      setDeleting(false)
     }
   }
 
@@ -94,7 +102,7 @@ export default function AdminCollegesPage() {
           <label>Short name <span>(optional)</span><input value={shortName} onChange={(event) => setShortName(event.target.value)} maxLength={50} /></label>
           <label>City<input value={city} onChange={(event) => setCity(event.target.value)} maxLength={100} required /></label>
           <label>State<input value={state} onChange={(event) => setState(event.target.value)} maxLength={100} required /></label>
-          <button className="admin-button is-primary" type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add college'}</button>
+          <button className="admin-button is-primary" type="submit" disabled={createMutation.isPending}>{createMutation.isPending ? 'Adding…' : 'Add college'}</button>
         </form>
       </section>
       <section className="admin-panel">
@@ -110,7 +118,7 @@ export default function AdminCollegesPage() {
         title="Delete this college?"
         message={selectedCollege ? `Are you sure you want to delete "${selectedCollege.name}"? This action cannot be undone.` : ''}
         confirmLabel="Delete college"
-        busy={deleting}
+        busy={deleteMutation.isPending}
         onCancel={() => setSelectedCollege(null)}
         onConfirm={() => void handleDeleteCollege()}
       />

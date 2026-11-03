@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
@@ -7,26 +8,41 @@ import AdminStatusBadge from '../components/AdminStatusBadge'
 import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminCategory } from '../types/admin'
+import { queryKeys } from '../../../lib/queryKeys'
 
 export default function AdminCategoriesPage() {
-  const [categories, setCategories] = useState<AdminCategory[]>([])
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState('')
+  const queryClient = useQueryClient()
+  const categoriesQuery = useQuery<AdminCategory[]>({
+    queryKey: queryKeys.reference.categories,
+    queryFn: ({ signal }) => adminApi.getCategories(signal),
+    staleTime: 5 * 60 * 1000,
+  })
+  const categories = categoriesQuery.data ?? []
+  const loading = categoriesQuery.isLoading
+  const fetchError = categoriesQuery.error instanceof Error
+    ? categoriesQuery.error.message
+    : ''
   const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [name, setName] = useState('')
   const [slug, setSlug] = useState('')
-  const [saving, setSaving] = useState(false)
   const [selectedCategory, setSelectedCategory] = useState<AdminCategory | null>(null)
-  const [deleting, setDeleting] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    adminApi.getCategories().then((data) => { if (active) setCategories(data) })
-      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load categories.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+  const createMutation = useMutation({
+    mutationFn: adminApi.createCategory,
+    onSuccess: (created) => {
+      queryClient.setQueryData<AdminCategory[]>(queryKeys.reference.categories, (current = []) =>
+        [...current, created].sort((a, b) => a.name.localeCompare(b.name)),
+      )
+    },
+  })
+  const deleteMutation = useMutation({
+    mutationFn: adminApi.deleteCategory,
+    onSuccess: (_result, id) => {
+      queryClient.setQueryData<AdminCategory[]>(queryKeys.reference.categories, (current = []) =>
+        current.filter((category) => category.id !== id),
+      )
+    },
+  })
 
   function updateName(value: string) {
     setName(value)
@@ -35,31 +51,23 @@ export default function AdminCategoriesPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSaving(true)
     setActionError('')
     try {
-      const created = await adminApi.createCategory({ name: name.trim(), slug: slug.trim() })
-      setCategories((current) => [...current, created].sort((a, b) => a.name.localeCompare(b.name)))
+      await createMutation.mutateAsync({ name: name.trim(), slug: slug.trim() })
       setName(''); setSlug('')
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to create category.')
-    } finally {
-      setSaving(false)
     }
   }
 
   async function handleDeleteCategory() {
     if (!selectedCategory) return
-    setDeleting(true)
     setActionError('')
     try {
-      await adminApi.deleteCategory(selectedCategory.id)
-      setCategories((current) => current.filter((c) => c.id !== selectedCategory.id))
+      await deleteMutation.mutateAsync(selectedCategory.id)
       setSelectedCategory(null)
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to delete category.')
-    } finally {
-      setDeleting(false)
     }
   }
 
@@ -97,7 +105,7 @@ export default function AdminCategoriesPage() {
         <form className="admin-create-form admin-category-form" onSubmit={handleSubmit}>
           <label>Category name<input value={name} onChange={(event) => updateName(event.target.value)} minLength={2} maxLength={100} required /></label>
           <label>Slug<input value={slug} onChange={(event) => setSlug(event.target.value)} pattern="[a-z0-9]+(-[a-z0-9]+)*" minLength={2} maxLength={120} required /></label>
-          <button className="admin-button is-primary" type="submit" disabled={saving}>{saving ? 'Adding…' : 'Add category'}</button>
+          <button className="admin-button is-primary" type="submit" disabled={createMutation.isPending}>{createMutation.isPending ? 'Adding…' : 'Add category'}</button>
         </form>
       </section>
       <section className="admin-panel">
@@ -113,7 +121,7 @@ export default function AdminCategoriesPage() {
         title="Delete this category?"
         message={selectedCategory ? `Are you sure you want to delete "${selectedCategory.name}"? This action cannot be undone.` : ''}
         confirmLabel="Delete category"
-        busy={deleting}
+        busy={deleteMutation.isPending}
         onCancel={() => setSelectedCategory(null)}
         onConfirm={() => void handleDeleteCategory()}
       />

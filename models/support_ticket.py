@@ -80,7 +80,6 @@ class SupportTicket(Base):
     ticket_number: Mapped[int] = mapped_column(
         Integer,
         Identity(),
-        unique=True,
         nullable=False,
     )
 

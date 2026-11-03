@@ -34,16 +34,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 export const supportTicketsApi = {
-  getMine: () => request<SupportTicket[]>('/support/tickets'),
-  getMineById: (id: string) => request<SupportTicket>(`/support/tickets/${id}`),
+  getMine: (signal?: AbortSignal) => request<SupportTicket[]>('/support/tickets', { signal }),
+  getMineById: (id: string, signal?: AbortSignal) => request<SupportTicket>(`/support/tickets/${id}`, { signal }),
   create: (ticket: CreateSupportTicket) =>
     request<SupportTicket>('/support/tickets', {
       method: 'POST',
       body: JSON.stringify(ticket),
     }),
-  getAll: () => request<AdminSupportTicket[]>('/admin/support/tickets'),
-  getAdminById: (id: string) =>
-    request<AdminSupportTicket>(`/admin/support/tickets/${id}`),
+  getAll: (signal?: AbortSignal) => request<AdminSupportTicket[]>('/admin/support/tickets', { signal }),
+  getAdminById: (id: string, signal?: AbortSignal) =>
+    request<AdminSupportTicket>(`/admin/support/tickets/${id}`, { signal }),
   updateStatus: (
     id: string,
     ticketStatus: TicketStatus,

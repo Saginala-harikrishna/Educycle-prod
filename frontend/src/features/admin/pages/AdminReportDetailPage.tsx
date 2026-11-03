@@ -1,10 +1,13 @@
-import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import EmailOutlinedIcon from '@mui/icons-material/EmailOutlined'
 import SupportAgentOutlinedIcon from '@mui/icons-material/SupportAgentOutlined'
 import { supportTicketsApi } from '../../support/api/supportTicketsApi'
 import type { AdminSupportTicket, TicketStatus } from '../../support/types/supportTicket'
+import { queryKeys } from '../../../lib/queryKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 import AdminStatusBadge from '../components/AdminStatusBadge'
 import Skeleton from '../../../components/common/Skeleton'
 import '../AdminPages.css'
@@ -95,41 +98,53 @@ function AdminReportDetailSkeleton() {
 
 export default function AdminReportDetailPage() {
   const { ticketId } = useParams<{ ticketId: string }>()
-  const [ticket, setTicket] = useState<AdminSupportTicket | null>(null)
+  const queryClient = useQueryClient()
+  const ticketQuery = useQuery<AdminSupportTicket>({
+    queryKey: queryKeys.admin.supportTicket(ticketId ?? ''),
+    enabled: Boolean(ticketId),
+    queryFn: ({ signal }) => {
+      if (!ticketId) throw new Error('Support ticket not found.')
+      return supportTicketsApi.getAdminById(ticketId, signal)
+    },
+  })
+  const ticket = ticketQuery.data ?? null
   const [status, setStatus] = useState<TicketStatus>('open')
   const [resolutionSummary, setResolutionSummary] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
+  const [draftTicketId, setDraftTicketId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  useEffect(() => {
-    let active = true
-    const request = ticketId
-      ? supportTicketsApi.getAdminById(ticketId)
-      : Promise.reject(new Error('Support ticket not found.'))
-    request
-      .then((result) => {
-        if (!active) return
-        setTicket(result)
-        setStatus(result.status)
-        setResolutionSummary(result.resolution_summary ?? '')
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load support ticket.')
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [ticketId])
+  if (ticket && draftTicketId !== ticket.id) {
+    setDraftTicketId(ticket.id)
+    setStatus(ticket.status)
+    setResolutionSummary(ticket.resolution_summary ?? '')
+  }
+
+  const updateMutation = useMutation({
+    mutationFn: ({ id, nextStatus, summary }: { id: string; nextStatus: TicketStatus; summary?: string }) =>
+      supportTicketsApi.updateStatus(id, nextStatus, summary),
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (updated, _variables, context) => {
+      if (!context || !isCurrentSession(context.sessionGeneration)) return
+      queryClient.setQueryData(queryKeys.admin.supportTicket(updated.id), updated)
+      queryClient.setQueryData<AdminSupportTicket[]>(queryKeys.admin.supportTickets, (current) =>
+        current?.map((item) => item.id === updated.id ? updated : item),
+      )
+      void queryClient.invalidateQueries({ queryKey: queryKeys.support.mine })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.support.ticket(updated.id) })
+    },
+  })
 
   const savedNote = ticket?.resolution_summary ?? ''
+  const saving = updateMutation.isPending
+  const visibleError = error || (ticketQuery.error instanceof Error ? ticketQuery.error.message : '')
   const dirty = ticket
     ? status !== ticket.status || resolutionSummary.trim() !== savedNote.trim()
     : false
   const noteWillSave = status === 'resolved' || status === 'closed'
   const hasDraftNote = resolutionSummary.trim().length > 0
 
-  const sendLabel = saving
+  const sendLabel = updateMutation.isPending
     ? 'Saving…'
     : status === 'resolved'
       ? 'Save & resolve'
@@ -156,24 +171,20 @@ export default function AdminReportDetailPage() {
   }
 
   async function saveChanges() {
-    if (!ticket || saving || !dirty) return
-    setSaving(true)
+    if (!ticket || updateMutation.isPending || !dirty) return
     setError('')
     setNotice('')
     try {
-      const updated = await supportTicketsApi.updateStatus(
-        ticket.id,
-        status,
-        resolutionSummary.trim() || undefined,
-      )
-      setTicket(updated)
+      const updated = await updateMutation.mutateAsync({
+        id: ticket.id,
+        nextStatus: status,
+        summary: resolutionSummary.trim() || undefined,
+      })
       setStatus(updated.status)
       setResolutionSummary(updated.resolution_summary ?? '')
       setNotice('Ticket changes saved.')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to save ticket changes.')
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -194,10 +205,10 @@ export default function AdminReportDetailPage() {
       
 
       <div className="admin-report-detail">
-        {error && <p className="admin-inline-error" role="alert">{error}</p>}
+        {visibleError && <p className="admin-inline-error" role="alert">{visibleError}</p>}
         {notice && <p className="admin-report-save-notice" role="status">{notice}</p>}
 
-        {loading ? (
+        {ticketQuery.isLoading ? (
           <AdminReportDetailSkeleton />
         ) : !ticket ? (
           <section className="admin-report-detail-error" role="alert">

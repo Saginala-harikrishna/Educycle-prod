@@ -1,35 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '../../../lib/queryKeys'
 import { adminApi } from '../services/adminApi'
 import type { AdminDashboardStats } from '../types/admin'
 
 export function useAdminDashboard() {
-  const [stats, setStats] = useState<AdminDashboardStats | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const query = useQuery<AdminDashboardStats>({
+    queryKey: queryKeys.admin.dashboard,
+    queryFn: ({ signal }) => adminApi.getDashboard(signal),
+    staleTime: 30_000,
+  })
 
-  useEffect(() => {
-    let active = true
-
-    adminApi
-      .getDashboard()
-      .then((data) => {
-        if (active) setStats(data)
-      })
-      .catch((reason: unknown) => {
-        if (active) {
-          setError(
-            reason instanceof Error ? reason.message : 'Unable to load dashboard.',
-          )
-        }
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-
-    return () => {
-      active = false
-    }
-  }, [])
-
-  return { stats, loading, error }
+  return {
+    stats: query.data ?? null,
+    loading: query.isLoading,
+    error: query.error instanceof Error ? query.error.message : '',
+  }
 }

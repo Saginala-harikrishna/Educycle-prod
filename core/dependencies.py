@@ -8,6 +8,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from core.logging_config import timed_stage
 from core.token import SECRET_KEY, ALGORITHM
 from db.dependencies import get_db
 from models.college import College
@@ -44,27 +45,28 @@ def get_current_user(
         )
 
     # Verify the JWT signature, expiry, and required claims.
-    try:
-        payload = jwt.decode(
-            token,
-            SECRET_KEY,
-            algorithms=[ALGORITHM],
-            options={
-                "require": ["sub", "exp", "iat", "type", "ver"],
-            },
-        )
+    with timed_stage("auth_dependency.jwt_verify"):
+        try:
+            payload = jwt.decode(
+                token,
+                SECRET_KEY,
+                algorithms=[ALGORITHM],
+                options={
+                    "require": ["sub", "exp", "iat", "type", "ver"],
+                },
+            )
 
-        if payload.get("type") != "access":
-            raise InvalidTokenError("Invalid token type")
+            if payload.get("type") != "access":
+                raise InvalidTokenError("Invalid token type")
 
-        user_id = UUID(payload["sub"])
+            user_id = UUID(payload["sub"])
 
-    except (InvalidTokenError, ValueError, TypeError, KeyError):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired access token",
-            headers={"WWW-Authenticate": "Bearer"},
-        ) from None
+        except (InvalidTokenError, ValueError, TypeError, KeyError):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired access token",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from None
 
     # Load the user and their college name.
     statement = (
@@ -72,7 +74,13 @@ def get_current_user(
         .outerjoin(College, User.college_id == College.id)
         .where(User.id == user_id)
     )
-    result = db.execute(statement).one_or_none()
+    with timed_stage("auth_dependency.user_college_query"):
+        with timed_stage("auth_dependency.connection_checkout"):
+            db.connection()
+        with timed_stage("auth_dependency.sql_execute"):
+            result = db.execute(statement)
+        with timed_stage("auth_dependency.result_fetch_orm"):
+            result = result.one_or_none()
 
     if result is None:
         raise HTTPException(
@@ -83,19 +91,21 @@ def get_current_user(
 
     user, college_name = result
 
-    if payload.get("ver") != user.token_version:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired access token",
-            headers={"WWW-Authenticate": "Bearer"},
-        )
+    with timed_stage("auth_dependency.authorization_checks"):
+        if payload.get("ver") != user.token_version:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired access token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
-    # Reject suspended or deactivated accounts.
-    if user.status != "active":
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account is not active",
-        )
+        # Reject suspended or deactivated accounts.
+        if user.status != "active":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your account is not active",
+            )
 
-    profile = UserProfile.model_validate(user)
-    return profile.model_copy(update={"college_name": college_name})
+    with timed_stage("auth_dependency.profile_build"):
+        profile = UserProfile.model_validate(user)
+        return profile.model_copy(update={"college_name": college_name})

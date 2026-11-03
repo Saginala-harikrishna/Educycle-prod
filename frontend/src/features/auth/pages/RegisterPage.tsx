@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '../../../lib/queryKeys'
 import {
   Button,
   Checkbox,
@@ -19,7 +20,7 @@ import './AuthPages.css'
 type College = {
   id: string
   name: string
-  short_name: string
+  short_name: string | null
   city: string
   state: string
 }
@@ -47,7 +48,8 @@ export default function RegisterPage() {
     error: collegesQueryError,
     refetch: refetchColleges,
   } = useQuery<College[]>({
-    queryKey: ['colleges'],
+    queryKey: queryKeys.reference.colleges,
+    staleTime: 5 * 60 * 1000,
     queryFn: async ({ signal }) => {
       const response = await apiFetch('/colleges/', { signal })
       if (!response.ok) {
@@ -77,6 +79,7 @@ export default function RegisterPage() {
 
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const registrationInFlight = useRef(false)
 
   const emailVerified = Boolean(emailVerificationToken)
 
@@ -212,6 +215,7 @@ export default function RegisterPage() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (registrationInFlight.current) return
     setError('')
     setPhoneError('')
     setTelegramUsernameError('')
@@ -257,6 +261,7 @@ export default function RegisterPage() {
     }
     setTelegramUsernameError('')
 
+    registrationInFlight.current = true
     setSubmitting(true)
 
     const payload = {
@@ -296,6 +301,7 @@ export default function RegisterPage() {
           : 'Something went wrong. Please try again.',
       )
     } finally {
+      registrationInFlight.current = false
       setSubmitting(false)
     }
   }
@@ -445,7 +451,7 @@ export default function RegisterPage() {
                 titleText="College or University"
                 placeholder="Search college name or city"
                 items={colleges}
-                itemToString={(c) => (c ? `${c.name} (${c.short_name})` : '')}
+                itemToString={(c) => c ? `${c.name}${c.short_name ? ` (${c.short_name})` : ''}` : ''}
                 selectedItem={
                   colleges.find((c) => c.id === collegeId) ?? null
                 }
@@ -457,7 +463,7 @@ export default function RegisterPage() {
                   if (!query) return true
                   return [
                     item.name,
-                    item.short_name,
+                    item.short_name ?? '',
                     item.city,
                     item.state,
                   ].some((val) => val.toLowerCase().includes(query))
@@ -595,8 +601,14 @@ export default function RegisterPage() {
               Boolean(collegeError) ||
               !emailVerified
             }
+            aria-busy={submitting}
           >
-            {submitting ? 'Creating account...' : 'Create Account'}
+            {submitting ? (
+              <span className="auth-submit-content">
+                <span className="auth-submit-spinner" aria-hidden="true" />
+                <span>Creating account...</span>
+              </span>
+            ) : 'Create Account'}
           </Button>
         </form>
 

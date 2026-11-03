@@ -12,6 +12,7 @@ import {
   fetchCurrentUser,
   type CurrentUser,
 } from '../../../lib/currentUser'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 
 async function requestCart<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await apiFetch(url, {
@@ -47,7 +48,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   })
   const cartQuery = useQuery<Cart>({
     queryKey: cartQueryKey,
-    queryFn: () => requestCart<Cart>('/cart'),
+    queryFn: ({ signal }) => requestCart<Cart>('/cart', { signal }),
     enabled: Boolean(currentUser),
     staleTime: 15_000,
     retry: false,
@@ -66,21 +67,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
         method: 'POST',
         body: JSON.stringify({ listing_id: listingId }),
       }),
-    onSuccess: (cart) => queryClient.setQueryData(cartQueryKey, cart),
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (cart, _listingId, context) => {
+      if (context && isCurrentSession(context.sessionGeneration)) {
+        queryClient.setQueryData(cartQueryKey, cart)
+      }
+    },
   })
 
   const removeMutation = useMutation({
     mutationFn: (itemId: string) =>
       requestCart<void>(`/cart/items/${itemId}`, { method: 'DELETE' }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: cartQueryKey }),
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (_result, _itemId, context) => {
+      if (context && isCurrentSession(context.sessionGeneration)) {
+        return queryClient.invalidateQueries({ queryKey: cartQueryKey })
+      }
+    },
   })
 
   const clearMutation = useMutation({
     mutationFn: () =>
       requestCart<void>('/cart', { method: 'DELETE' }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: cartQueryKey }),
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (_result, _variables, context) => {
+      if (context && isCurrentSession(context.sessionGeneration)) {
+        return queryClient.invalidateQueries({ queryKey: cartQueryKey })
+      }
+    },
   })
 
   const error = cartQuery.error instanceof Error

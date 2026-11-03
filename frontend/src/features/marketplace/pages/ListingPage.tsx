@@ -5,12 +5,15 @@ import { Link } from 'react-router-dom'
 import MyListingCard, { type MyListing } from '../components/MyListingCard'
 import MyListingCardSkeleton from '../components/MyListingCardSkeleton'
 import { listingKeys } from '../api/listingKeys'
+import type { PaginationParams } from '../../../lib/queryKeys'
 import { apiFetch } from '../../../lib/api'
 import './ListingPage.css'
 
 type ListingPageProps = {
   embedded?: boolean
 }
+
+const listingPage = { limit: 100, offset: 0 } satisfies PaginationParams
 
 export default function ListingPage({
   embedded = false,
@@ -21,10 +24,10 @@ export default function ListingPage({
     error: queryError,
     refetch,
   } = useQuery<MyListing[]>({
-    queryKey: listingKeys.mine(),
+    queryKey: listingKeys.mine(listingPage),
     queryFn: async ({ signal }) => {
       const response = await apiFetch(
-        '/listings/me?limit=100&offset=0',
+        `/listings/me?limit=${listingPage.limit}&offset=${listingPage.offset}`,
         {
           method: 'GET',
           credentials: 'include',

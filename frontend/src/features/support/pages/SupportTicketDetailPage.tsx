@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { queryKeys } from '../../../lib/queryKeys'
 import { Link, useParams } from 'react-router-dom'
 import ArrowBackIcon from '@mui/icons-material/ArrowBack'
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded'
@@ -89,23 +90,17 @@ function TicketDetailSkeleton() {
 
 export default function SupportTicketDetailPage() {
   const { ticketId } = useParams<{ ticketId: string }>()
-  const [ticket, setTicket] = useState<SupportTicket | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-
-  useEffect(() => {
-    let active = true
-    const request = ticketId
-      ? supportTicketsApi.getMineById(ticketId)
-      : Promise.reject(new Error('Ticket not found.'))
-    request
-      .then((result) => { if (active) setTicket(result) })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load this ticket.')
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [ticketId])
+  const ticketQuery = useQuery<SupportTicket>({
+    queryKey: queryKeys.support.ticket(ticketId ?? ''),
+    enabled: Boolean(ticketId),
+    queryFn: ({ signal }) => {
+      if (!ticketId) throw new Error('Ticket not found.')
+      return supportTicketsApi.getMineById(ticketId, signal)
+    },
+  })
+  const ticket = ticketQuery.data ?? null
+  const loading = ticketQuery.isLoading
+  const error = ticketQuery.error instanceof Error ? ticketQuery.error.message : ''
 
   const current = ticket ? progressIndex(ticket.status) : 0
   const isComplete = current === 2

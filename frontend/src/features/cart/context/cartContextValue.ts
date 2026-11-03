@@ -1,5 +1,6 @@
 import { createContext } from 'react'
 import type { Cart } from '../types/cart'
+import { queryKeys } from '../../../lib/queryKeys'
 
 export type CartContextValue = {
   cart: Cart | undefined
@@ -12,5 +13,5 @@ export type CartContextValue = {
   refetch: () => void
 }
 
-export const cartQueryKey = ['cart'] as const
+export const cartQueryKey = queryKeys.cart
 export const CartContext = createContext<CartContextValue | null>(null)

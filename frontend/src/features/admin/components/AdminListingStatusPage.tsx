@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import AdminConfirmDialog from './AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from './AdminDataTable'
 import AdminPageHeader from './AdminPageHeader'
@@ -7,6 +8,9 @@ import AdminStatusBadge from './AdminStatusBadge'
 import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminListing } from '../types/admin'
+import { queryKeys } from '../../../lib/queryKeys'
+import { listingKeys } from '../../marketplace/api/listingKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 
 type ListingStatusView = 'sold' | 'flagged'
 
@@ -30,29 +34,35 @@ const viewConfig = {
   title: string
   description: string
   emptyMessage: string
-  fetchListings: () => Promise<AdminListing[]>
+  fetchListings: (signal?: AbortSignal) => Promise<AdminListing[]>
 }>
 
 export default function AdminListingStatusPage({ status }: { status: ListingStatusView }) {
   const config = viewConfig[status]
-  const [listings, setListings] = useState<AdminListing[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
+  const queryClient = useQueryClient()
+  const listingsQuery = useQuery<AdminListing[]>({
+    queryKey: queryKeys.admin.listings(status),
+    queryFn: ({ signal }) => config.fetchListings(signal),
+  })
+  const listings = listingsQuery.data ?? []
+  const loading = listingsQuery.isLoading
+  const error = listingsQuery.error instanceof Error ? listingsQuery.error.message : ''
   const [actionError, setActionError] = useState('')
-  const [updatingListingId, setUpdatingListingId] = useState<string | null>(null)
   const [selectedListing, setSelectedListing] = useState<AdminListing | null>(null)
   const [search, setSearch] = useState('')
-
-  useEffect(() => {
-    let active = true
-    config.fetchListings()
-      .then((data) => { if (active) setListings(data) })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load listings.')
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [config])
+  const restoreMutation = useMutation({
+    mutationFn: adminApi.unflagListing,
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (_result, id, context) => {
+      if (!context || !isCurrentSession(context.sessionGeneration)) return
+      queryClient.setQueryData<AdminListing[]>(queryKeys.admin.listings('flagged'), (current = []) =>
+        current.filter((listing) => listing.id !== id),
+      )
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.listings('all') })
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboard })
+    },
+  })
 
   const filtered = listings.filter((listing) =>
     `${listing.title} ${listing.seller_name} ${listing.college_name} ${listing.category_name ?? ''}`
@@ -64,17 +74,13 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
     if (!selectedListing) return
 
     const listing = selectedListing
-    setUpdatingListingId(listing.id)
     setActionError('')
     try {
-      await adminApi.unflagListing(listing.id)
-      setListings((current) => current.filter((item) => item.id !== listing.id))
+      await restoreMutation.mutateAsync(listing.id)
       setSelectedListing(null)
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to mark listing as active.')
       setSelectedListing(null)
-    } finally {
-      setUpdatingListingId(null)
     }
   }
 
@@ -115,7 +121,7 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
         <button
           className="admin-text-button"
           type="button"
-          disabled={Boolean(updatingListingId)}
+          disabled={restoreMutation.isPending}
           onClick={() => setSelectedListing(listing)}
         >
           Mark as active
@@ -150,7 +156,7 @@ export default function AdminListingStatusPage({ status }: { status: ListingStat
         title="Are you sure?"
         message={selectedListing ? `Mark “${selectedListing.title}” as active? It will be visible in the marketplace again.` : ''}
         confirmLabel="Mark as active"
-        busy={Boolean(updatingListingId)}
+        busy={restoreMutation.isPending}
         onCancel={() => setSelectedListing(null)}
         onConfirm={() => void markAsActive()}
       />

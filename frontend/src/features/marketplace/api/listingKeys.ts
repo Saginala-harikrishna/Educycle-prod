@@ -1,9 +1,3 @@
-export const listingKeys = {
-  all: ['listings'] as const,
+import { queryKeys } from '../../../lib/queryKeys'
 
-  marketplace: () => ['listings', 'marketplace'] as const,
-
-  mine: () => ['listings', 'mine'] as const,
-
-  detail: (id: string) => ['listings', 'detail', id] as const,
-}
+export const listingKeys = queryKeys.listings

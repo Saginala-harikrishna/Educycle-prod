@@ -21,6 +21,7 @@ const AdminSupportTicketDetailPage = lazy(() => import('./features/admin/pages/A
 const AdminCollegesPage = lazy(() => import('./features/admin/pages/AdminCollegesPage'))
 const AdminCategoriesPage = lazy(() => import('./features/admin/pages/AdminCategoriesPage'))
 const AdminSettingsPage = lazy(() => import('./features/admin/pages/AdminSettingsPage'))
+const AdminMonitoringPage = lazy(() => import('./features/admin/pages/monitoring/AdminMonitoringPage'))
 const CartPage = lazy(() => import('./features/cart/pages/CartPage'))
 const SupportTicketsPage = lazy(() => import('./features/support/pages/SupportTicketsPage'))
 const SupportTicketDetailPage = lazy(() => import('./features/support/pages/SupportTicketDetailPage'))
@@ -178,6 +179,7 @@ function App() {
           <Route path="colleges" element={<AdminCollegesPage />} />
           <Route path="categories" element={<AdminCategoriesPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="monitoring" element={<AdminMonitoringPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />

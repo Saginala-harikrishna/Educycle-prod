@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
@@ -9,6 +10,8 @@ import type {
   AdminSupportTicket,
   TicketPriority,
 } from '../../support/types/supportTicket'
+import { queryKeys } from '../../../lib/queryKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 import './AdminSupportTicketsPage.css'
 
 const priorities: TicketPriority[] = ['low', 'normal', 'high', 'urgent']
@@ -21,22 +24,30 @@ function formatDate(value: string) {
 }
 
 export default function AdminSupportTicketsPage() {
-  const [tickets, setTickets] = useState<AdminSupportTicket[]>([])
-  const [loading, setLoading] = useState(true)
+  const queryClient = useQueryClient()
+  const ticketsQuery = useQuery<AdminSupportTicket[]>({
+    queryKey: queryKeys.admin.supportTickets,
+    queryFn: ({ signal }) => supportTicketsApi.getAll(signal),
+  })
+  const tickets = ticketsQuery.data ?? []
+  const loading = ticketsQuery.isLoading
   const [error, setError] = useState('')
   const [search, setSearch] = useState('')
-  const [savingId, setSavingId] = useState('')
-
-  useEffect(() => {
-    let active = true;
-    supportTicketsApi.getAll()
-      .then((data) => { if (active) setTickets(data) })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : 'Unable to load support tickets.')
-      })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+  const priorityMutation = useMutation({
+    mutationFn: ({ id, priority }: { id: string; priority: TicketPriority }) =>
+      supportTicketsApi.updatePriority(id, priority),
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (updated, _variables, context) => {
+      if (!context || !isCurrentSession(context.sessionGeneration)) return
+      queryClient.setQueryData<AdminSupportTicket[]>(queryKeys.admin.supportTickets, (current = []) =>
+        current.map((ticket) => ticket.id === updated.id ? updated : ticket),
+      )
+      queryClient.setQueryData(queryKeys.admin.supportTicket(updated.id), updated)
+      void queryClient.invalidateQueries({ queryKey: queryKeys.support.mine })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.support.ticket(updated.id) })
+    },
+  })
+  const visibleError = error || (ticketsQuery.error instanceof Error ? ticketsQuery.error.message : '')
 
   const filtered = tickets.filter((ticket) =>
     `${ticket.ticket_number} ${ticket.subject} ${ticket.student.full_name} ${ticket.student.email} ${ticket.category} ${ticket.status} ${ticket.priority}`
@@ -44,19 +55,12 @@ export default function AdminSupportTicketsPage() {
       .includes(search.trim().toLowerCase()),
   )
 
-  function replaceTicket(updated: AdminSupportTicket) {
-    setTickets((current) => current.map((ticket) => ticket.id === updated.id ? updated : ticket))
-  }
-
   async function updatePriority(ticket: AdminSupportTicket, priority: TicketPriority) {
-    setSavingId(ticket.id)
     setError('')
     try {
-      replaceTicket(await supportTicketsApi.updatePriority(ticket.id, priority))
+      await priorityMutation.mutateAsync({ id: ticket.id, priority })
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Unable to update ticket priority.')
-    } finally {
-      setSavingId('')
     }
   }
 
@@ -89,7 +93,7 @@ export default function AdminSupportTicketsPage() {
           className="admin-ticket-select"
           aria-label={`Priority for ticket ${ticket.ticket_number}`}
           value={ticket.priority}
-          disabled={savingId === ticket.id}
+          disabled={priorityMutation.isPending && priorityMutation.variables?.id === ticket.id}
           onChange={(event) => void updatePriority(ticket, event.target.value as TicketPriority)}
         >
           {priorities.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
@@ -119,7 +123,7 @@ export default function AdminSupportTicketsPage() {
         title="Support tickets"
         description="Review student requests, update urgency, and track resolution."
       />
-      {error && <p className="admin-inline-error" role="alert">{error}</p>}
+      {visibleError && <p className="admin-inline-error" role="alert">{visibleError}</p>}
       <section className="admin-panel">
         <div className="admin-panel-toolbar">
           <span>{loading ? 'Loading tickets…' : `${tickets.length} total tickets`}</span>

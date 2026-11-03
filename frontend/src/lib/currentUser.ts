@@ -1,4 +1,5 @@
 import { apiFetch } from './api'
+import { queryKeys } from './queryKeys'
 
 export type CurrentUser = {
   id?: string
@@ -9,7 +10,7 @@ export type CurrentUser = {
   college_name?: string | null
 }
 
-export const currentUserQueryKey = ['currentUser'] as const
+export const currentUserQueryKey = queryKeys.currentUser
 
 export async function fetchCurrentUser(signal?: AbortSignal): Promise<CurrentUser | null> {
   const response = await apiFetch('/auth/me', {

@@ -9,6 +9,9 @@ import {
 } from '@carbon/react'
 import '@carbon/styles/css/styles.css'
 import { apiFetch } from '../../../lib/api'
+import { queryClient } from '../../../lib/queryClient'
+import { queryKeys } from '../../../lib/queryKeys'
+import { clearSessionCache } from '../../../lib/sessionCache'
 import Seo from '../../../components/common/Seo'
 import './AdminPages.css'
 
@@ -39,6 +42,7 @@ export default function AdminLoginPage() {
     setLoading(true)
 
     try {
+      await clearSessionCache(queryClient)
       const loginResponse = await apiFetch('/auth/login', {
         method: 'POST',
         headers: {
@@ -107,8 +111,11 @@ export default function AdminLoginPage() {
         throw new Error('This administrator account is not active.')
       }
 
+      await clearSessionCache(queryClient)
+      queryClient.setQueryData(queryKeys.admin.profile, profile)
       navigate('/admin', { replace: true })
     } catch (err) {
+      await clearSessionCache(queryClient)
       setError(
         err instanceof Error
           ? err.message

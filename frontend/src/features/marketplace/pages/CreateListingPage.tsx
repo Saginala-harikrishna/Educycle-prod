@@ -1,9 +1,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from 'react-router-dom'
 import { listingKeys } from '../api/listingKeys'
 import { apiFetch } from '../../../lib/api'
+import { queryKeys } from '../../../lib/queryKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 import Skeleton from '../../../components/common/Skeleton'
 import './CreateListingPage.css'
 
@@ -83,9 +86,31 @@ export default function CreateListingPage({
 }: CreateListingPageProps) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loadingCategories, setLoadingCategories] = useState(true)
-  const [categoryError, setCategoryError] = useState('')
+  const {
+    data: categories = [],
+    isLoading: loadingCategories,
+    error: categoriesQueryError,
+  } = useQuery<Category[]>({
+    queryKey: queryKeys.reference.categories,
+    queryFn: async ({ signal }) => {
+      const response = await apiFetch('/categories/', {
+        method: 'GET',
+        signal,
+      })
+
+      if (!response.ok) {
+        throw new Error(`Unable to load categories (${response.status}).`)
+      }
+
+      return response.json() as Promise<Category[]>
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+  const categoryError = categoriesQueryError instanceof Error
+    ? categoriesQueryError.message
+    : categoriesQueryError
+      ? 'Unable to load categories.'
+      : ''
 
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -121,48 +146,6 @@ export default function CreateListingPage({
         if (url) URL.revokeObjectURL(url)
       })
     }
-  }, [])
-
-  useEffect(() => {
-    const controller = new AbortController()
-
-    async function fetchCategories() {
-      setLoadingCategories(true)
-      setCategoryError('')
-
-      try {
-        const response = await apiFetch('/categories/', {
-          method: 'GET',
-          credentials: 'include',
-          signal: controller.signal,
-        })
-
-        if (!response.ok) {
-          throw new Error(`Unable to load categories (${response.status}).`)
-        }
-
-        const data: Category[] = await response.json()
-        setCategories(data)
-      } catch (error) {
-        if (error instanceof Error && error.name === 'AbortError') {
-          return
-        }
-
-        setCategoryError(
-          error instanceof Error
-            ? error.message
-            : 'Unable to load categories.',
-        )
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoadingCategories(false)
-        }
-      }
-    }
-
-    void fetchCategories()
-
-    return () => controller.abort()
   }, [])
 
   async function handleImageChange(index: number, file: File | null) {
@@ -267,6 +250,7 @@ export default function CreateListingPage({
     setImageError('')
     setSubmitError('')
     setIsSubmitting(true)
+    const sessionGeneration = getSessionGeneration()
 
     const formData = new FormData()
     formData.append('title', title.trim())
@@ -317,6 +301,7 @@ export default function CreateListingPage({
         throw new Error(message)
       }
 
+      if (!isCurrentSession(sessionGeneration)) return
       await queryClient.invalidateQueries({ queryKey: listingKeys.all })
       navigate('/my-listings')
     } catch (error) {

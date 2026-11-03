@@ -617,6 +617,35 @@
     color var(--tesla-transition);
 }
 
+.auth-submit-content {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.auth-submit-spinner {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 2px solid currentColor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: auth-submit-spin 700ms linear infinite;
+}
+
+@keyframes auth-submit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-submit-spinner {
+    animation: none;
+  }
+}
+
 .auth-primary-btn.cds--btn:hover:not(:disabled),
 .auth-submit-button.cds--btn:hover:not(:disabled) {
   background-color: var(--tesla-blue-hover);

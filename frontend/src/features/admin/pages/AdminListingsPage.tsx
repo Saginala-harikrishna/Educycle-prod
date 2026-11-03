@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import AdminConfirmDialog from '../components/AdminConfirmDialog'
 import AdminDataTable, { type AdminTableColumn } from '../components/AdminDataTable'
 import AdminPageHeader from '../components/AdminPageHeader'
@@ -7,36 +8,44 @@ import AdminStatusBadge from '../components/AdminStatusBadge'
 import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
 import type { AdminListing } from '../types/admin'
+import { queryKeys } from '../../../lib/queryKeys'
+import { listingKeys } from '../../marketplace/api/listingKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 
 export default function AdminListingsPage() {
-  const [listings, setListings] = useState<AdminListing[]>([])
-  const [loading, setLoading] = useState(true)
-  const [fetchError, setFetchError] = useState('')
+  const queryClient = useQueryClient()
+  const listingsQuery = useQuery<AdminListing[]>({
+    queryKey: queryKeys.admin.listings('all'),
+    queryFn: ({ signal }) => adminApi.getListings(signal),
+  })
+  const listings = listingsQuery.data ?? []
+  const loading = listingsQuery.isLoading
+  const fetchError = listingsQuery.error instanceof Error ? listingsQuery.error.message : ''
   const [actionError, setActionError] = useState('')
   const [search, setSearch] = useState('')
   const [selectedListing, setSelectedListing] = useState<AdminListing | null>(null)
-  const [removing, setRemoving] = useState(false)
-
-  useEffect(() => {
-    let active = true
-    adminApi.getListings().then((data) => { if (active) setListings(data) })
-      .catch((reason: unknown) => { if (active) setFetchError(reason instanceof Error ? reason.message : 'Unable to load listings.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+  const removeMutation = useMutation({
+    mutationFn: adminApi.removeListing,
+    onMutate: () => ({ sessionGeneration: getSessionGeneration() }),
+    onSuccess: (_result, id, context) => {
+      if (!context || !isCurrentSession(context.sessionGeneration)) return
+      queryClient.setQueryData<AdminListing[]>(queryKeys.admin.listings('all'), (current = []) =>
+        current.filter((listing) => listing.id !== id),
+      )
+      void queryClient.invalidateQueries({ queryKey: listingKeys.all })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.listings('flagged') })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.admin.dashboard })
+    },
+  })
 
   async function handleRemoveListing() {
     if (!selectedListing) return
-    setRemoving(true)
     setActionError('')
     try {
-      await adminApi.removeListing(selectedListing.id)
-      setListings((current) => current.filter((listing) => listing.id !== selectedListing.id))
+      await removeMutation.mutateAsync(selectedListing.id)
       setSelectedListing(null)
     } catch (reason) {
       setActionError(reason instanceof Error ? reason.message : 'Unable to Flag listing.')
-    } finally {
-      setRemoving(false)
     }
   }
 
@@ -84,7 +93,7 @@ export default function AdminListingsPage() {
         title="Flag this listing?"
         message={selectedListing ? `"${selectedListing.title}" will be Hidden from the public marketplace. Its record will be retained.` : ''}
         confirmLabel="Flag listing"
-        busy={removing}
+        busy={removeMutation.isPending}
         onCancel={() => setSelectedListing(null)}
         onConfirm={() => void handleRemoveListing()}
       />

@@ -71,8 +71,13 @@ function mapApiListing(item: ApiListing): Listing {
   }
 }
 
-async function fetchMarketplaceListings(signal: AbortSignal): Promise<Listing[]> {
-  const response = await apiFetch('/listings/?limit=100&offset=0', {
+const marketplacePage = { limit: 100, offset: 0 }
+
+async function fetchMarketplaceListings(
+  signal: AbortSignal,
+  params: typeof marketplacePage,
+): Promise<Listing[]> {
+  const response = await apiFetch(`/listings/?limit=${params.limit}&offset=${params.offset}`, {
     method: 'GET',
     credentials: 'include',
     signal,
@@ -213,8 +218,8 @@ export default function MarketplacePage() {
     error: listingsQueryError,
     refetch: refetchListings,
   } = useQuery({
-    queryKey: listingKeys.marketplace(),
-    queryFn: ({ signal }) => fetchMarketplaceListings(signal),
+    queryKey: listingKeys.marketplace(marketplacePage),
+    queryFn: ({ signal }) => fetchMarketplaceListings(signal, marketplacePage),
     enabled: !showingEmbeddedPage,
   })
   const listingsError =

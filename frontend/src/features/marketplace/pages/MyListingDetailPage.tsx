@@ -9,6 +9,8 @@ import ProductImageGallery from '../components/ProductImageGallery'
 import type { MyListing } from '../components/MyListingCard'
 import { useCurrentUser } from '../hooks/useCurrentUserName'
 import { listingKeys } from '../api/listingKeys'
+import { queryKeys } from '../../../lib/queryKeys'
+import { getSessionGeneration, isCurrentSession } from '../../../lib/sessionCache'
 import type { ListingDetail } from '../types/listingDetail'
 import { apiFetch } from '../../../lib/api'
 import Seo from '../../../components/common/Seo'
@@ -90,7 +92,8 @@ export default function MyListingDetailPage() {
     isLoading: categoriesLoading,
     error: categoriesQueryError,
   } = useQuery<ListingCategory[]>({
-    queryKey: ['categories'],
+    queryKey: queryKeys.reference.categories,
+    staleTime: 5 * 60 * 1000,
     enabled: isEditing,
     queryFn: async ({ signal }) => {
       const response = await apiFetch('/categories/', {
@@ -139,6 +142,7 @@ export default function MyListingDetailPage() {
 
     setIsSubmitting(true)
     setActionError('')
+    const sessionGeneration = getSessionGeneration()
 
     try {
       const response = await apiFetch(`/listings/${listing.id}`, {
@@ -165,6 +169,7 @@ export default function MyListingDetailPage() {
       }
 
       const updatedListing: ListingDetail = await response.json()
+      if (!isCurrentSession(sessionGeneration)) return
       updatedListing.images.sort((a, b) => a.sort_order - b.sort_order)
       queryClient.setQueryData(
         listingKeys.detail(updatedListing.id),
@@ -187,6 +192,7 @@ export default function MyListingDetailPage() {
 
     setIsSubmitting(true)
     setActionError('')
+    const sessionGeneration = getSessionGeneration()
 
     try {
       const response = await apiFetch(
@@ -206,6 +212,7 @@ export default function MyListingDetailPage() {
         )
       }
 
+      if (!isCurrentSession(sessionGeneration)) return
       navigate('/my-listings', { replace: true })
       await queryClient.invalidateQueries({ queryKey: listingKeys.all })
     } catch (err) {
@@ -223,6 +230,7 @@ export default function MyListingDetailPage() {
 
     setIsSubmitting(true)
     setActionError('')
+    const sessionGeneration = getSessionGeneration()
 
     try {
       const response = await apiFetch(`/listings/${listing.id}`, {
@@ -239,6 +247,7 @@ export default function MyListingDetailPage() {
         )
       }
 
+      if (!isCurrentSession(sessionGeneration)) return
       queryClient.setQueryData<MyListing[]>(listingKeys.mine(), (current) =>
         current?.filter((item) => item.id !== listing.id),
       )

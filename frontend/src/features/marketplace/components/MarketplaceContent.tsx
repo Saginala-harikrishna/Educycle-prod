@@ -89,7 +89,7 @@ export default function MarketplaceContent({
           </div>
         )}
 
-        {listings.map((item) => {
+        {listings.map((item, index) => {
           const isFavorite = favorites.includes(item.id)
 
           return (
@@ -97,6 +97,7 @@ export default function MarketplaceContent({
               key={item.id}
               listing={item}
               isFavorite={isFavorite}
+              isPriority={index === 0}
               onToggleFavorite={onToggleFavorite}
             />
           )

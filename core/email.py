@@ -1,11 +1,15 @@
 
+import logging
 import os
-from pathlib import Path
+import time
 from email.message import EmailMessage
+from pathlib import Path
 
 import aiosmtplib
 from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from core.logging_config import error_category
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATE_DIR = BASE_DIR / "templates" / "emails"
@@ -16,6 +20,7 @@ template_env = Environment(
     loader=FileSystemLoader(TEMPLATE_DIR),
     autoescape=select_autoescape(["html", "xml"]),
 )
+logger = logging.getLogger(__name__)
 
 
 async def send_email(
@@ -23,6 +28,8 @@ async def send_email(
     subject: str,
     body: str,
     html_body: str | None = None,
+    *,
+    operation: str = "email",
 ) -> None:
     message = EmailMessage()
     message["From"] = os.environ["EMAIL_FROM"]
@@ -35,14 +42,37 @@ async def send_email(
     if html_body:
         message.add_alternative(html_body, subtype="html")
 
-    await aiosmtplib.send(
-        message,
-        hostname=os.environ["SMTP_HOST"],
-        port=int(os.environ.get("SMTP_PORT", "587")),
-        username=os.environ["SMTP_USERNAME"],
-        password=os.environ["SMTP_PASSWORD"],
-        start_tls=True,
-        timeout=20,
+    started = time.perf_counter()
+    try:
+        await aiosmtplib.send(
+            message,
+            hostname=os.environ["SMTP_HOST"],
+            port=int(os.environ.get("SMTP_PORT", "587")),
+            username=os.environ["SMTP_USERNAME"],
+            password=os.environ["SMTP_PASSWORD"],
+            start_tls=True,
+            timeout=20,
+        )
+    except Exception as exc:
+        logger.error(
+            "smtp_operation_failed",
+            extra={
+                "event": "smtp_operation",
+                "operation": operation,
+                "outcome": "failure",
+                "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+                "error_category": error_category(exc),
+            },
+        )
+        raise
+    logger.info(
+        "smtp_operation_succeeded",
+        extra={
+            "event": "smtp_operation",
+            "operation": operation,
+            "outcome": "success",
+            "duration_ms": round((time.perf_counter() - started) * 1000, 3),
+        },
     )
 
 
@@ -59,6 +89,7 @@ async def send_otp_email(recipient: str, otp: str) -> None:
             "you can ignore this email."
         ),
         html_body=html_body,
+        operation="registration_otp",
     )
 
 
@@ -75,6 +106,7 @@ async def send_password_reset_otp_email(recipient: str, otp: str) -> None:
             "you can ignore this email."
         ),
         html_body=html_body,
+        operation="password_reset_otp",
     )
 
 
@@ -104,6 +136,7 @@ async def send_welcome_email(recipient: str, name: str) -> None:
         subject="Welcome to EduCycle!",
         body=text_body,
         html_body=html_body,
+        operation="welcome_email",
     )
 
 
@@ -133,4 +166,5 @@ async def send_verification_email(
         subject="Verify your email address | EduCycle",
         body=text_body,
         html_body=html_body,
+        operation="email_verification",
     )

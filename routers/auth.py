@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from core.dependencies import get_current_user
 from core.email import send_welcome_email
+from core.logging_config import timed_stage
 from core.token import ALGORITHM, SECRET_KEY, create_access_token
 from core.security import hash_password
 from db.dependencies import get_db
@@ -278,12 +279,14 @@ def login(
     response: Response,
     db: Session = Depends(get_db),
 ):
-    enforce_rate_limits(
-        db,
-        "login",
-        (str(data.email), 10, 300),
-    )
-    user = authenticate_user(db, data)
+    with timed_stage("login.rate_limit"):
+        enforce_rate_limits(
+            db,
+            "login",
+            (str(data.email), 10, 300),
+        )
+    with timed_stage("login.authentication"):
+        user = authenticate_user(db, data)
 
     if user is None:
         raise HTTPException(
@@ -298,27 +301,30 @@ def login(
         else timedelta(hours=8)
     )
 
-    access_token = create_access_token(
-        user_id=str(user.id),
-        expires_delta=token_lifetime,
-        token_version=user.token_version,
-    )
+    with timed_stage("login.jwt_create"):
+        access_token = create_access_token(
+            user_id=str(user.id),
+            expires_delta=token_lifetime,
+            token_version=user.token_version,
+        )
 
-    cookie_options = {
-        "key": "educycle_access_token",
-        "value": access_token,
-        **_auth_cookie_options(request),
-    }
+    with timed_stage("login.cookie_response"):
+        cookie_options = {
+            "key": "educycle_access_token",
+            "value": access_token,
+            **_auth_cookie_options(request),
+        }
 
-    if data.remember_me:
-        cookie_options["max_age"] = 30 * 24 * 60 * 60
+        if data.remember_me:
+            cookie_options["max_age"] = 30 * 24 * 60 * 60
 
-    response.set_cookie(**cookie_options)
+        response.set_cookie(**cookie_options)
 
-    return UserLoginResponse(
-        message="Login successful",
-        user=user,
-    )
+    with timed_stage("login.response_model"):
+        return UserLoginResponse(
+            message="Login successful",
+            user=user,
+        )
 
 
 # ---------------------------------------------------------

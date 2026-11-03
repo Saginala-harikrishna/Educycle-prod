@@ -1,28 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import AdminPageHeader from '../components/AdminPageHeader'
 import Skeleton from '../../../components/common/Skeleton'
 import { adminApi } from '../services/adminApi'
-import type { AdminProfile } from '../types/admin'
+import { useAdminProfile } from '../hooks/useAdminProfile'
+import { clearSessionCache } from '../../../lib/sessionCache'
 
 export default function AdminSettingsPage() {
   const navigate = useNavigate()
-  const [profile, setProfile] = useState<AdminProfile | null>(null)
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    let active = true
-    adminApi.getProfile().then((data) => { if (active) setProfile(data) })
-      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : 'Unable to load administrator profile.') })
-      .finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+  const queryClient = useQueryClient()
+  const { data: profile, error: profileError, isLoading: loading } = useAdminProfile()
+  const error = profileError instanceof Error ? profileError.message : ''
 
   async function handleLogout() {
     try {
       await adminApi.logout()
     } finally {
+      await clearSessionCache(queryClient)
       navigate('/admin/login', { replace: true })
     }
   }

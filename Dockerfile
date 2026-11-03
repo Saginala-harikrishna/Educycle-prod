@@ -17,6 +17,8 @@ RUN apt-get update \
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
+COPY alembic.ini ./alembic.ini
+COPY alembic ./alembic
 COPY core ./core
 COPY db ./db
 COPY models ./models
