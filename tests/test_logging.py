@@ -12,9 +12,9 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
-from sqlalchemy.pool import QueuePool
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
+from sqlalchemy.pool import QueuePool
 from starlette.datastructures import UploadFile
 
 from core.logging_config import (
@@ -293,9 +293,8 @@ def test_sqlalchemy_error_logs_safe_exception_diagnostics() -> None:
     token = request_id_context.set("123e4567-e89b-42d3-a456-426614174000")
     try:
         instrument_engine(engine)
-        with engine.connect() as connection:
-            with pytest.raises(Exception):
-                connection.execute(text("SELECT * FROM private_table"))
+        with engine.connect() as connection, pytest.raises(OperationalError):
+            connection.execute(text("SELECT * FROM private_table"))
     finally:
         request_id_context.reset(token)
         engine.dispose()
